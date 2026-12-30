@@ -354,7 +354,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 12, y: 1, z: 12}
+  m_LocalScale: {x: 12.8, y: 1, z: 12.8}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -370,6 +370,9 @@ GameObject:
   - component: {fileID: 1198900233}
   - component: {fileID: 1198900232}
   - component: {fileID: 1198900231}
+  - component: {fileID: 1198900236}
+  - component: {fileID: 1198900235}
+  - component: {fileID: 1198900234}
   m_Layer: 0
   m_Name: Match
   m_TagString: Untagged
@@ -390,6 +393,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RTS.App::RTS.App.MatchRunner
   _renderer: {fileID: 1198900232}
+  _mapView: {fileID: 1198900236}
+  _selectionBox: {fileID: 1198900235}
+  _map: {fileID: 11400000, guid: 5a4de0de9aef5f8408d5b1abb089be0e, type: 2}
   _camera: {fileID: 1199287895}
   _seed: 1
 --- !u!114 &1198900232
@@ -424,6 +430,46 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1198900234
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9411c8314d087c046b0e96372fe8c0ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RTS.DevTools::RTS.DevTools.PerfOverlay
+  _runner: {fileID: 1198900231}
+  _markerMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  _markerMaterial: {fileID: 2100000, guid: c8c3e08cf20c8e44f9f56829187cace1, type: 2}
+--- !u!114 &1198900235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d3123f8f8387014880e2c60bbf55bae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RTS.Client::RTS.Client.SelectionBox
+--- !u!114 &1198900236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f9aa658b15af4f4192b530f8ec3ced7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RTS.Client::RTS.Client.MapView
+  _blockedMaterial: {fileID: 2100000, guid: 8f818b8c1d579c442a8b11be1751b21f, type: 2}
 --- !u!1 &1199287894
 GameObject:
   m_ObjectHideFlags: 0
@@ -510,6 +556,7 @@ MonoBehaviour:
   _zoomStep: 4
   _minHeight: 10
   _maxHeight: 90
+  _panLimit: 70
 --- !u!81 &1199287897
 AudioListener:
   m_ObjectHideFlags: 0

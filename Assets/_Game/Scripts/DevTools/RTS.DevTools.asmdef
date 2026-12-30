@@ -1,0 +1,6 @@
+{
+    "name": "RTS.DevTools",
+    "rootNamespace": "RTS.DevTools",
+    "references": ["RTS.Sim", "RTS.App", "Unity.InputSystem"],
+    "autoReferenced": false
+}

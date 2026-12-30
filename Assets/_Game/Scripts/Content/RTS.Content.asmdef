@@ -1,0 +1,6 @@
+{
+    "name": "RTS.Content",
+    "rootNamespace": "RTS.Content",
+    "references": ["RTS.Sim"],
+    "autoReferenced": false
+}

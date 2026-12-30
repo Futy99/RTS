@@ -10,6 +10,7 @@ namespace RTS.Client
         [SerializeField] float _zoomStep = 4f;
         [SerializeField] float _minHeight = 10f;
         [SerializeField] float _maxHeight = 90f;
+        [SerializeField] float _panLimit = 70f;
 
         void Update()
         {
@@ -24,6 +25,10 @@ namespace RTS.Client
                 if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) pan.x += 1;
                 if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) pan.x -= 1;
                 transform.position += pan.normalized * (_panSpeed * transform.position.y * Time.unscaledDeltaTime);
+                var clamped = transform.position;
+                clamped.x = Mathf.Clamp(clamped.x, -_panLimit, _panLimit);
+                clamped.z = Mathf.Clamp(clamped.z, -_panLimit - clamped.y, _panLimit);
+                transform.position = clamped;
             }
 
             var scroll = mouse?.scroll.ReadValue().y ?? 0f;
