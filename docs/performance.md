@@ -13,3 +13,37 @@ This machine is well above a likely minimum spec. A pass here does not show the 
 results should keep large headroom, and a weaker setup must be tested before Early Access.
 
 Measure in a player build, not the Editor. The Editor's 120 FPS cap does not apply to builds.
+
+## Phase 1 results (2026-12-30)
+
+Windows player build, 2560 × 1440 fullscreen, VSync and frame limit off, on the reference PC. Capsule
+soldiers, movement only (no combat). Game runs: 60 s after a 3 s warm-up, both armies ordered across the map
+every 12 s.
+
+| Soldiers | Frame p95 | CPU p95 | GPU p95 | Tick p95 | Tick max |
+|---|---|---|---|---|---|
+| 200 | 1.1 ms | 0.4 ms | 1.0 ms | 0.33 ms | 6 ms |
+| 960 | 8.4 ms | 1.7 ms | 1.2 ms | 2.4 ms | 25 ms |
+| 2,960 | 8.4 ms | 4.4 ms | 2.1 ms | 6.9 ms | 113 ms |
+
+- **Phase 1 target (200 soldiers: frame ≤ 16.6 ms, tick ≤ 4 ms): met.**
+- Some frames are paced at about 8.3 ms (120 per second) although the game sets no limit, which is what the
+  frame p95 at 960 and 2,960 shows. The cause is not known; CPU and GPU times are the better measure.
+- **Hitch when many squads are ordered at once:** every path is found in the same tick, up to 113 ms at
+  2,960 soldiers. Spread pathfinding over several ticks before the large-scale milestone.
+
+### Vertex animation spike (`Assets/_Spike/VertexAnimation`)
+
+Generated 384-triangle soldiers with a 32-frame walk cycle read from textures, drawn with shadows.
+
+| Instances | Frame p95 | CPU p95 | GPU p95 |
+|---|---|---|---|
+| 1,000 | 1.15 ms | 0.40 ms | 0.86 ms |
+| 3,000 | 1.19 ms | 0.50 ms | 1.04 ms |
+
+What it means for character art: vertex animation is a workable route to thousands of animated soldiers.
+Look for low-poly rigged humanoids (hundreds of triangles, up to about 1,500) whose clips can be baked to
+textures. Baked soldiers have no runtime bone effects (IK, ragdoll, bone attachments).
+
+Not shown by the spike: baking from a real skinned model, textured materials, switching between clips, or
+cost on a weaker GPU.

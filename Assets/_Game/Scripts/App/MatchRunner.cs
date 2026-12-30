@@ -36,13 +36,32 @@ namespace RTS.App
             Simulation = new Simulation(_seed, map);
             _mapView.Build(map);
             _orders = new SquadOrders();
-            for (var i = 0; i < SquadsPerPlayer; i++)
-            {
-                var x = (i - (SquadsPerPlayer - 1) * 0.5f) * 10f;
-                Spawn(new PlayerId(0), x, -18f, 1f);
-                Spawn(new PlayerId(1), x, 18f, -1f);
-            }
+            SpawnArmies();
             Simulation.Step();
+        }
+
+        // "-army N" starts with about N soldiers, for performance runs.
+        void SpawnArmies()
+        {
+            var arguments = System.Environment.GetCommandLineArgs();
+            var flag = System.Array.IndexOf(arguments, "-army");
+            var large = flag >= 0 && flag + 1 < arguments.Length && int.TryParse(arguments[flag + 1], out var total);
+            var size = SoldiersPerSquad;
+            var squads = SquadsPerPlayer;
+            if (large)
+            {
+                size = 40;
+                squads = Mathf.Clamp(int.Parse(arguments[flag + 1]) / (2 * size), 1, 60);
+            }
+
+            var columns = large ? 10 : SquadsPerPlayer;
+            for (var i = 0; i < squads; i++)
+            {
+                var x = (i % columns - (columns - 1) * 0.5f) * 11f;
+                var z = 18f + i / columns * 8f;
+                Spawn(new PlayerId(0), x, -z, 1f, size);
+                Spawn(new PlayerId(1), x, z, -1f, size);
+            }
         }
 
         void Update()
@@ -65,8 +84,8 @@ namespace RTS.App
             _renderer.Draw(Simulation, _orders.Selection, _accumulator / Simulation.TickSeconds);
         }
 
-        void Spawn(PlayerId player, float x, float z, float facing) =>
+        void Spawn(PlayerId player, float x, float z, float facing, int size) =>
             Simulation.Enqueue(new SpawnSquadCommand(player, new System.Numerics.Vector2(x, z),
-                new System.Numerics.Vector2(0f, facing), SoldiersPerSquad));
+                new System.Numerics.Vector2(0f, facing), size));
     }
 }

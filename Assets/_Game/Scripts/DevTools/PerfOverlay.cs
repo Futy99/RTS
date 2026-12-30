@@ -24,6 +24,7 @@ namespace RTS.DevTools
 
         readonly SampleWindow _frames = new SampleWindow();
         readonly SampleWindow _ticks = new SampleWindow();
+        readonly FrameTimes _work = new FrameTimes();
         readonly Matrix4x4[] _markers = new Matrix4x4[1023];
         int _markerCount;
         bool _drawMarkers;
@@ -56,6 +57,7 @@ namespace RTS.DevTools
         void Update()
         {
             _frames.Add(Time.unscaledTime, Time.unscaledDeltaTime * 1000f);
+            _work.Sample(Time.unscaledTime);
             if (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) _drawMarkers = !_drawMarkers;
             if (_drawMarkers) DrawMarkers();
             if (_benchmarkFile != null) Benchmark();
@@ -77,6 +79,7 @@ namespace RTS.DevTools
             {
                 _frames.Clear();
                 _ticks.Clear();
+                _work.Clear();
             }
 
             if (_elapsed >= _nextOrder)
@@ -88,10 +91,11 @@ namespace RTS.DevTools
             if (_elapsed < WarmUp + Duration) return;
             var result = string.Format(CultureInfo.InvariantCulture,
                 "soldiers={0}\nresolution={1}x{2}\nframes={3}\nframe_ms_median={4:0.000}\nframe_ms_p95={5:0.000}\n" +
-                "frame_ms_max={6:0.000}\ntick_ms_median={7:0.000}\ntick_ms_p95={8:0.000}\ntick_ms_max={9:0.000}\n",
+                "frame_ms_max={6:0.000}\ncpu_ms_p95={10:0.000}\ngpu_ms_p95={11:0.000}\ntick_ms_median={7:0.000}\ntick_ms_p95={8:0.000}\ntick_ms_max={9:0.000}\n",
                 _runner.Simulation.SoldierCount, Screen.width, Screen.height, _frames.Count,
                 _frames.Percentile(0.5f), _frames.Percentile(0.95f), _frames.Percentile(1f),
-                _ticks.Percentile(0.5f), _ticks.Percentile(0.95f), _ticks.Percentile(1f));
+                _ticks.Percentile(0.5f), _ticks.Percentile(0.95f), _ticks.Percentile(1f),
+                _work.Cpu.Percentile(0.95f), _work.Gpu.Percentile(0.95f));
             File.WriteAllText(_benchmarkFile, result);
             _benchmarkFile = null;
             Application.Quit();
@@ -106,8 +110,9 @@ namespace RTS.DevTools
                 var squad = sim.Squad(s);
                 var side = squad.Owner.Value == 0 ? 1f : -1f;
                 if (round % 2 == 1) side = -side;
-                var x = (s / 2 - 2) * 12f;
-                sim.Enqueue(new MoveSquadCommand(squad.Owner, squad.Id, new System.Numerics.Vector2(x, side * 24f)));
+                var x = (s / 2 % 10 - 4.5f) * 11f;
+                var z = 20f + s / 20 * 7f;
+                sim.Enqueue(new MoveSquadCommand(squad.Owner, squad.Id, new System.Numerics.Vector2(x, side * z)));
             }
         }
 

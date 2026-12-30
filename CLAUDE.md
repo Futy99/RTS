@@ -19,12 +19,13 @@ The approved architecture, roadmap, risks and open decisions are in `docs/superp
 
 ## Project state
 
-Unity **6000.7.1f1** with URP. Phase 0 (foundation) is done plus a small preview; Phase 1 (movement and rendering) is next. Game code lives in `Assets/_Game/`; open `Assets/_Game/Scenes/Battle.unity` to play. Movement is straight-line with no pathfinding, and there is no combat yet. `SampleScene`, `Assets/TutorialInfo/`, `Assets/Readme.asset` and `Assets/Editor/HubForceResolve.cs` (self-deleting Unity Hub script) are template leftovers.
+Unity **6000.7.1f1** with URP. Phases 0 (foundation) and 1 (movement and rendering) are built; Phase 1 awaits the user's hands-on approval. Next is Phase 2, combat. Game code lives in `Assets/_Game/`; open `Assets/_Game/Scenes/Battle.unity` to play. There is no combat yet. `Assets/_Spike/` is throwaway. `SampleScene`, `Assets/TutorialInfo/` and `Assets/Readme.asset` are template leftovers.
 
 ## Code architecture
 
 - `RTS.Sim` (`noEngineReferences`): all game state. Outside code changes it only through `Command` objects passed to `Simulation.Enqueue`, applied at the next `Step()` (20 Hz), validated there and logged. Readers use `IWorldView`.
-- `RTS.Client`: instanced soldier drawing, camera, input that issues commands. `RTS.App` (`MatchRunner`): owns the simulation and tick loop and wires the two.
+- Movement is per squad: A* on `NavGrid` gives one path, soldiers follow formation slots. Maps are `MapAsset` (`RTS.Content`), turned into a `MapDefinition` for the simulation and the view.
+- `RTS.Client`: instanced drawing, camera, selection and orders. `RTS.App` (`MatchRunner`): owns the simulation and tick loop. `RTS.DevTools`: timing overlay (F3 paths and slots) and benchmark. Performance results and the reference PC are in `docs/performance.md`.
 - A new command type needs a case in `CommandSerializer` and a sample in `CommandTests` (a test fails otherwise). New simulation state must be added to `Simulation.StateHash`.
 
 ## Commands
@@ -60,3 +61,7 @@ unity build . --target StandaloneWindows64 --output Builds/RTS.exe
 ## Git
 
 Commit finished work without asking. Subject line: `feat:` or `fix:` followed by exactly five words describing the change.
+
+## Benchmarks
+
+Build with `unity command build run` (it takes `--options '["DetailedBuildReport"]'` and `--scenes` as JSON arrays), then run the player with `-benchmark <file>`, optionally `-army 3000`. The animation spike scene needs to be in `--scenes` and runs with `-spike <file>`.
