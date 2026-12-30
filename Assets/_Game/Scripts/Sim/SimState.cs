@@ -79,6 +79,7 @@ namespace RTS.Sim
         public int Size;
         public float Health; // 0 = destroyed; the row stays
         public float Progress; // 0 to 1; 1 = finished
+        public Road Road; // null without one; stays when the building is destroyed
         public int TrainTicksLeft;
         public readonly List<UnitType> Queue = new List<UnitType>();
 

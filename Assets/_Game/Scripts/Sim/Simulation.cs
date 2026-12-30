@@ -60,7 +60,7 @@ namespace RTS.Sim
             _melee = new Melee(_state, _rules, _hash, _random);
             _archery = new Archery(_state, _rules, _random);
             _casualties = new Casualties(_state);
-            _construction = new Construction(_state, _rules, _grid, _pathfinder, map.Sites);
+            _construction = new Construction(_state, _rules, _grid, _pathfinder, new Roads(_grid, map.Sites), map.Sites);
             _production = new Production(_state, _rules, _construction);
             _siege = new Siege(_state, _rules, _construction);
         }
@@ -92,6 +92,8 @@ namespace RTS.Sim
         public int BuildingCount => _state.Buildings.Count;
         public int Winner => _state.Winner;
         public float Supply(PlayerId player) => _state.Supply[player.Value];
+        public int RoadLength(int building) => _state.Buildings[building].Road?.Points.Length ?? 0;
+        public Vector2 RoadPoint(int building, int index) => _state.Buildings[building].Road.Points[index];
 
         public bool CanPlace(PlayerId player, BuildingType type, Vector2 position) =>
             IsFinite(position) && _construction.CanPlace(player, type, position);
@@ -181,6 +183,7 @@ namespace RTS.Sim
                 Add(ref hash, BitConverter.SingleToInt32Bits(building.Progress));
                 Add(ref hash, building.TrainTicksLeft);
                 Add(ref hash, building.Queue.Count);
+                Add(ref hash, building.Road?.Cells.Count ?? 0);
             }
             return hash;
         }

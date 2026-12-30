@@ -101,6 +101,9 @@ namespace RTS.Sim
         /// <summary>Destroyed buildings keep their place.</summary>
         int BuildingCount { get; }
         BuildingState Building(int index);
+        /// <summary>Points of the building's road, from the map edge to it; 0 without a road.</summary>
+        int RoadLength(int building);
+        Vector2 RoadPoint(int building, int index);
         float Supply(PlayerId player);
         bool CanPlace(PlayerId player, BuildingType type, Vector2 position);
         /// <summary>The winning player, or -1 while the match goes on.</summary>

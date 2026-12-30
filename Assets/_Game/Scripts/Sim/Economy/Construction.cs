@@ -13,15 +13,17 @@ namespace RTS.Sim
         readonly CombatRules _rules;
         readonly NavGrid _grid;
         readonly Pathfinder _pathfinder;
+        readonly Roads _roads;
         readonly IReadOnlyList<Vector2> _sites;
 
-        public Construction(SimState state, CombatRules rules, NavGrid grid, Pathfinder pathfinder,
+        public Construction(SimState state, CombatRules rules, NavGrid grid, Pathfinder pathfinder, Roads roads,
             IReadOnlyList<Vector2> sites)
         {
             _state = state;
             _rules = rules;
             _grid = grid;
             _pathfinder = pathfinder;
+            _roads = roads;
             _sites = sites;
         }
 
@@ -36,7 +38,7 @@ namespace RTS.Sim
             // Outposts go anywhere the enemy isn't; everything else needs your own range too.
             return !InRange(player, centre, false) &&
                 (type == BuildingType.Outpost || InRange(player, centre, true)) && IsFree(x - 1, y - 1, definition.Size + 2) &&
-                !SoldierInside(centre, definition.Size * 0.5f + 0.5f);
+                !_roads.Covers(x, y, definition.Size) && !SoldierInside(centre, definition.Size * 0.5f + 0.5f);
         }
 
         public bool TryPlace(PlayerId player, BuildingType type, Vector2 position)
@@ -82,6 +84,7 @@ namespace RTS.Sim
                 building.Progress += gained;
                 // Added, not set, so damage taken during construction stays.
                 building.Health = Math.Min(definition.Health, building.Health + (definition.Health - 1f) * gained);
+                if (building.Progress >= 1f) _roads.Connect(_state, building);
             }
         }
 
@@ -97,7 +100,7 @@ namespace RTS.Sim
         {
             var definition = _rules.Economy[type];
             Footprint(definition.Size, position, out var x, out var y, out var centre);
-            _state.Buildings.Add(new BuildingData
+            var building = new BuildingData
             {
                 Owner = player,
                 Type = type,
@@ -108,8 +111,10 @@ namespace RTS.Sim
                 // A foundation is next to nothing until someone works on it.
                 Health = built ? definition.Health : 1f,
                 Progress = built ? 1f : 0f,
-            });
+            };
+            _state.Buildings.Add(building);
             _grid.SetOccupied(x, y, definition.Size, true);
+            if (built) _roads.Connect(_state, building);
             Reroute();
         }
 
