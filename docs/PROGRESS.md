@@ -22,14 +22,13 @@ user decides something, and before a context reset. History belongs in git and t
 
 ## Next step
 
-**Phase 4 design, by asking the user questions** (they asked for this on 2026-12-30, before clearing context).
-Use the brainstorming skill; one question at a time, design only, no code until they approve it.
+The design for Phase 4 slice 1 is in `superpowers/specs/2026-12-30-economy-logistics-design.md`, **waiting for
+the user's approval**. No feature code until then. After approval: write the step 1 plan (writing-plans skill).
 
-- Read spec §8 (Phase 4) and the open decisions M9–M15 in §6.2, plus GDD §4–7 and §18 in `../design.txt`.
-- M10 (what an outpost is) comes first: workers, roads, wagons and build areas all hang on it.
-- Phase 4 is large. Propose splitting it (e.g. economy and logistics, then territory and VP, then fog and walls).
+- The two-process replication spike (throwaway, end of Phase 3 in spec §8) is still not done.
 
 ## Decisions
+
 
 - 2026-12-30: build the basic systems first, then improve unit behaviour and feel one item at a time (`BACKLOG.md`).
 - Architecture proposal approved. Its working assumptions (M1, M3–M5) apply as tunable values.
