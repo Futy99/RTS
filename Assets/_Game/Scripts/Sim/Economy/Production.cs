@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace RTS.Sim
 {
-    /// <summary>Income, construction time and the barracks' training queues.</summary>
+    /// <summary>Income and the barracks' training queues.</summary>
     internal sealed class Production
     {
         const float ExitMetres = 3f;
@@ -25,7 +25,7 @@ namespace RTS.Sim
             var building = _state.Buildings[command.Building];
             var cost = _rules[command.Type].Cost;
             if (!building.Owner.Equals(command.Player) || building.Type != TrainedAt(command.Type) ||
-                building.Health <= 0f || building.BuildTicksLeft > 0 ||
+                building.Health <= 0f || building.Progress < 1f ||
                 building.Queue.Count >= _rules.Economy.MaxQueue || _state.Supply[command.Player.Value] < cost)
                 return false;
 
@@ -43,12 +43,7 @@ namespace RTS.Sim
                 if (building.Health <= 0f) continue;
                 if (building.Type == BuildingType.Main)
                     _state.Supply[building.Owner.Value] += _rules.Economy.IncomePerSecond * seconds;
-                if (building.BuildTicksLeft > 0)
-                {
-                    building.BuildTicksLeft--;
-                    continue;
-                }
-                if (building.Queue.Count == 0 || --building.TrainTicksLeft > 0) continue;
+                if (building.Progress < 1f || building.Queue.Count == 0 || --building.TrainTicksLeft > 0) continue;
 
                 var type = building.Queue[0];
                 building.Queue.RemoveAt(0);

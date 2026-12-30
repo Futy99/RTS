@@ -19,6 +19,7 @@ namespace RTS.Tests
             new PlaceBuildingCommand(new PlayerId(0), BuildingType.Barracks, new Vector2(-6, 2)),
             new RecruitCommand(new PlayerId(1), 3, UnitType.Archers),
             new AttackBuildingCommand(new PlayerId(0), new SquadId(5), 1),
+            new BuildCommand(new PlayerId(1), new SquadId(6), 2),
         };
 
         [Test]

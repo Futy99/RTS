@@ -38,7 +38,9 @@ namespace RTS.Tests
             var cost = new EconomyRules()[BuildingType.Barracks].Cost;
             Assert.AreEqual(before - cost, battle.Sim.Supply(Blue), 1f);
             Assert.IsFalse(battle.Sim.Building(1).Built);
-            battle.Run(new EconomyRules()[BuildingType.Barracks].BuildSeconds + 0.1f);
+            var crew = battle.Spawn(Blue, UnitType.Builders, -20, 5, 2);
+            Assert.IsTrue(battle.Accepts(new BuildCommand(Blue, crew, 1)));
+            battle.Run(new EconomyRules()[BuildingType.Barracks].BuildSeconds + 3f);
             Assert.IsTrue(battle.Sim.Building(1).Built);
         }
 

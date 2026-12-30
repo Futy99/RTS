@@ -6,6 +6,8 @@ namespace RTS.Sim
     /// <summary>Puts buildings on the map, takes them off again, and keeps the navigation grid in step.</summary>
     internal sealed class Construction
     {
+        const float WorkMetres = 3f;
+
         readonly SimState _state;
         readonly CombatRules _rules;
         readonly NavGrid _grid;
@@ -35,7 +37,7 @@ namespace RTS.Sim
             if (!CanPlace(player, type, position)) return false;
             var definition = _rules.Economy[type];
             _state.Supply[player.Value] -= definition.Cost;
-            Add(player, type, position, (int)(definition.BuildSeconds * Simulation.TicksPerSecond));
+            Add(player, type, position, false);
             return true;
         }
 
@@ -46,13 +48,33 @@ namespace RTS.Sim
             var size = _rules.Economy[type].Size;
             Footprint(size, position, out var x, out var y, out _);
             if (!IsFree(x, y, size)) return false;
-            Add(player, type, position, 0);
+            Add(player, type, position, true);
             if (type == BuildingType.Main && !_state.HasHadMain[player.Value])
             {
                 _state.HasHadMain[player.Value] = true;
                 _state.Supply[player.Value] += _rules.Economy.StartingSupply;
             }
             return true;
+        }
+
+        /// <summary>Crews standing at their building raise it.</summary>
+        public void Work(float seconds)
+        {
+            foreach (var squad in _state.Squads)
+            {
+                if (squad.Order != SquadOrder.Build || squad.Alive == 0 || squad.Moving) continue;
+                var building = _state.Buildings[squad.TargetBuilding];
+                if (building.Health <= 0f || building.Progress >= 1f ||
+                    Vector2.DistanceSquared(squad.Position, building.Closest(squad.Position)) >
+                    WorkMetres * WorkMetres) continue;
+
+                var definition = _rules.Economy[building.Type];
+                var crew = (float)squad.Alive / _rules[squad.Type].SquadSize;
+                var gained = Math.Min(crew * seconds / definition.BuildSeconds, 1f - building.Progress);
+                building.Progress += gained;
+                // Added, not set, so damage taken during construction stays.
+                building.Health = Math.Min(definition.Health, building.Health + (definition.Health - 1f) * gained);
+            }
         }
 
         public void Destroy(int index)
@@ -63,7 +85,7 @@ namespace RTS.Sim
             _grid.SetOccupied(building.CellX, building.CellY, building.Size, false);
         }
 
-        void Add(PlayerId player, BuildingType type, Vector2 position, int buildTicks)
+        void Add(PlayerId player, BuildingType type, Vector2 position, bool built)
         {
             var definition = _rules.Economy[type];
             Footprint(definition.Size, position, out var x, out var y, out var centre);
@@ -75,8 +97,9 @@ namespace RTS.Sim
                 CellX = x,
                 CellY = y,
                 Size = definition.Size,
-                Health = definition.Health,
-                BuildTicksLeft = buildTicks,
+                // A foundation is next to nothing until someone works on it.
+                Health = built ? definition.Health : 1f,
+                Progress = built ? 1f : 0f,
             });
             _grid.SetOccupied(x, y, definition.Size, true);
             Reroute();

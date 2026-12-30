@@ -15,6 +15,7 @@ namespace RTS.Sim
         const byte PlaceBuilding = 7;
         const byte Recruit = 8;
         const byte AttackBuilding = 9;
+        const byte Build = 10;
 
         public static byte[] Serialize(Command command)
         {
@@ -80,6 +81,12 @@ namespace RTS.Sim
                     writer.Write(raze.Squad.Value);
                     writer.Write(raze.Building);
                     break;
+                case BuildCommand build:
+                    writer.Write(Build);
+                    writer.Write(build.Player.Value);
+                    writer.Write(build.Squad.Value);
+                    writer.Write(build.Building);
+                    break;
                 default:
                     throw new ArgumentException($"Unknown command {command.GetType().Name}");
             }
@@ -118,6 +125,8 @@ namespace RTS.Sim
                     return new RecruitCommand(player, reader.ReadInt32(), (UnitType)reader.ReadByte());
                 case AttackBuilding:
                     return new AttackBuildingCommand(player, new SquadId(reader.ReadInt32()), reader.ReadInt32());
+                case Build:
+                    return new BuildCommand(player, new SquadId(reader.ReadInt32()), reader.ReadInt32());
                 default:
                     throw new InvalidDataException($"Unknown command type {type}");
             }

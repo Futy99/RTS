@@ -47,7 +47,8 @@ namespace RTS.Sim
                     squad.PostFacing = squad.Facing;
                     squad.Stop();
                 }
-                if (squad.Order == SquadOrder.Raze && _state.Buildings[squad.TargetBuilding].Health <= 0f)
+                if (squad.Order == SquadOrder.Raze && _state.Buildings[squad.TargetBuilding].Health <= 0f ||
+                    squad.Order == SquadOrder.Build && Finished(_state.Buildings[squad.TargetBuilding]))
                 {
                     squad.Order = SquadOrder.None;
                     squad.Post = squad.Position;
@@ -66,7 +67,7 @@ namespace RTS.Sim
                 return;
             }
 
-            if (squad.Order == SquadOrder.Raze)
+            if (squad.Order == SquadOrder.Raze || squad.Order == SquadOrder.Build)
             {
                 Approach(squad, _state.Buildings[squad.TargetBuilding]);
                 return;
@@ -142,6 +143,9 @@ namespace RTS.Sim
             GoTo(squad, goal);
             squad.HasArrivalFacing = false;
         }
+
+        // Nothing left to work on: it is done, or it is gone.
+        static bool Finished(BuildingData building) => building.Health <= 0f || building.Progress >= 1f;
 
         // Up to the wall, or to bow range of it.
         void Approach(SquadData squad, BuildingData building)

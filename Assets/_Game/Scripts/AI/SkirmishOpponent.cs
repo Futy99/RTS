@@ -42,6 +42,7 @@ namespace RTS.AI
 
             if (FindBuilding(world, BuildingType.Barracks, true, out var barracks)) Recruit(world, barracks, issue);
             else Build(world, world.Building(home).Position, issue);
+            Construct(world, home, issue);
             Command(world, world.Building(home).Position, issue);
         }
 
@@ -55,6 +56,30 @@ namespace RTS.AI
             }
             index = -1;
             return false;
+        }
+
+        // Keeps one crew alive and puts idle crews on whatever is unfinished.
+        void Construct(IWorldView world, int home, Action<Command> issue)
+        {
+            var unfinished = -1;
+            for (var i = 0; i < world.BuildingCount && unfinished < 0; i++)
+            {
+                var building = world.Building(i);
+                if (building.Owner.Equals(_player) && building.Health > 0f && !building.Built) unfinished = i;
+            }
+
+            var crews = 0;
+            for (var s = 0; s < world.SquadCount; s++)
+            {
+                var squad = world.Squad(s);
+                if (!squad.Owner.Equals(_player) || squad.Type != UnitType.Builders || squad.Alive == 0) continue;
+                crews++;
+                if (unfinished >= 0 && squad.TargetBuilding < 0)
+                    issue(new BuildCommand(_player, squad.Id, unfinished));
+            }
+            if (crews == 0 && world.Building(home).Queued == 0 &&
+                world.Supply(_player) >= _rules[UnitType.Builders].Cost)
+                issue(new RecruitCommand(_player, home, UnitType.Builders));
         }
 
         // Rings around the main building, the side facing the middle first.

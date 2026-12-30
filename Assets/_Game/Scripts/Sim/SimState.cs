@@ -10,6 +10,7 @@ namespace RTS.Sim
         Move,
         Attack,
         Raze,
+        Build,
     }
 
     internal sealed class SquadData
@@ -77,7 +78,7 @@ namespace RTS.Sim
         public int CellY;
         public int Size;
         public float Health; // 0 = destroyed; the row stays
-        public int BuildTicksLeft;
+        public float Progress; // 0 to 1; 1 = finished
         public int TrainTicksLeft;
         public readonly List<UnitType> Queue = new List<UnitType>();
 

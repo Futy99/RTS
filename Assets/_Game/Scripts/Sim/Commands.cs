@@ -118,6 +118,19 @@ namespace RTS.Sim
         }
     }
 
+    /// <summary>Send a builder crew to work on one of your unfinished buildings.</summary>
+    public sealed class BuildCommand : Command
+    {
+        public SquadId Squad { get; }
+        public int Building { get; }
+
+        public BuildCommand(PlayerId player, SquadId squad, int building) : base(player)
+        {
+            Squad = squad;
+            Building = building;
+        }
+    }
+
     public sealed class AttackBuildingCommand : Command
     {
         public SquadId Squad { get; }

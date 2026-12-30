@@ -82,7 +82,7 @@ namespace RTS.Sim
             return new SquadState(new SquadId(index), squad.Owner, squad.Type, squad.Stance, squad.Position,
                 squad.Facing, squad.Destination, squad.Post, squad.Formation, squad.FirstSoldier, squad.SoldierCount,
                 squad.Alive, squad.TargetSquad, squad.Moving, squad.Contacts > 0,
-                squad.Order == SquadOrder.Raze ? squad.TargetBuilding : -1);
+                squad.Order == SquadOrder.Raze || squad.Order == SquadOrder.Build ? squad.TargetBuilding : -1);
         }
 
         public int BuildingCount => _state.Buildings.Count;
@@ -96,11 +96,9 @@ namespace RTS.Sim
         {
             var building = _state.Buildings[index];
             var definition = _rules.Economy[building.Type];
-            var total = definition.BuildSeconds * TicksPerSecond;
-            var progress = building.BuildTicksLeft > 0 ? 1f - building.BuildTicksLeft / total : 1f;
             var queued = building.Queue.Count;
             return new BuildingState(building.Owner, building.Type, building.Centre, building.Size, building.Health,
-                definition.Health, building.BuildTicksLeft == 0, progress, queued,
+                definition.Health, building.Progress >= 1f, building.Progress, queued,
                 queued > 0 ? building.Queue[0] : default, queued > 0 ? building.TrainTicksLeft * TickSeconds : 0f);
         }
 
@@ -120,6 +118,7 @@ namespace RTS.Sim
             _engagement.Step(Tick);
             _squadMovement.Step(TickSeconds);
             _soldierMovement.Step(TickSeconds);
+            _construction.Work(TickSeconds);
             _melee.Step(Tick, TickSeconds);
             _siege.Step();
             _archery.Step(Tick);
@@ -175,7 +174,7 @@ namespace RTS.Sim
                 Add(ref hash, building.Centre);
                 Add(ref hash, BitConverter.SingleToInt32Bits(building.Health));
                 Add(ref hash, BitConverter.SingleToInt32Bits(_state.Supply[building.Owner.Value]));
-                Add(ref hash, building.BuildTicksLeft);
+                Add(ref hash, BitConverter.SingleToInt32Bits(building.Progress));
                 Add(ref hash, building.TrainTicksLeft);
                 Add(ref hash, building.Queue.Count);
             }
@@ -206,6 +205,7 @@ namespace RTS.Sim
                     _construction.TryPlace(place.Player, place.Type, place.Position),
                 RecruitCommand recruit => _production.TryRecruit(recruit),
                 AttackBuildingCommand raze => TryRaze(raze),
+                BuildCommand build => TryBuild(build),
                 _ => false,
             };
             if (!accepted) RejectedCommands++;
@@ -299,6 +299,24 @@ namespace RTS.Sim
             if (building.Health <= 0f || building.Owner.Equals(command.Player)) return false;
 
             squad.Order = SquadOrder.Raze;
+            squad.TargetBuilding = command.Building;
+            squad.TargetSquad = -1;
+            squad.Auto = false;
+            squad.Stop();
+            _engagement.Think(squad);
+            return true;
+        }
+
+        bool TryBuild(BuildCommand command)
+        {
+            var squad = OwnedSquad(command.Squad, command.Player);
+            if (squad == null || squad.Type != UnitType.Builders || command.Building < 0 ||
+                command.Building >= _state.Buildings.Count) return false;
+            var building = _state.Buildings[command.Building];
+            if (building.Health <= 0f || building.Progress >= 1f || !building.Owner.Equals(command.Player))
+                return false;
+
+            squad.Order = SquadOrder.Build;
             squad.TargetBuilding = command.Building;
             squad.TargetSquad = -1;
             squad.Auto = false;
