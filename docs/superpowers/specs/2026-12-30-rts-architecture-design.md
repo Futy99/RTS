@@ -139,7 +139,7 @@ input / AI / network ─> command queue ─> [tick: validate ─> systems ─> e
 |---|---|---|
 | M1 | Squad size: fixed per unit type? | Data per unit type, 20–60 |
 | M2 | Reference PC and frame-rate floor (§18.12) | Your development PC until you name a minimum spec |
-| M3 | Do squads block each other? Can friendlies pass through? | Friendlies pass with slowdown; enemies block |
+| M3 | Do squads block each other? Can friendlies pass through? | **Decided 2026-12-30:** friendlies pass with slowdown; enemies block |
 | M4 | Depleted squads: reinforce, merge only, or nothing? What can merge? | Merge same type only; no reinforcement yet |
 | M5 | With no morale, how does a player disengage from a losing melee? | A move order breaks off, taking hits while leaving |
 
