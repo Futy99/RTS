@@ -23,13 +23,13 @@ Current state and next step (keep it up to date; later items go in `docs/BACKLOG
 
 ## Project state
 
-Unity **6000.7.1f1** with URP. Game code lives in `Assets/_Game/`; open `Assets/_Game/Scenes/Battle.unity` to play. Battles with combat work; there is no economy or buildings yet. `Assets/_Spike/` is throwaway. `SampleScene`, `Assets/TutorialInfo/` and `Assets/Readme.asset` are template leftovers.
+Unity **6000.7.1f1** with URP. Game code lives in `Assets/_Game/`; open `Assets/_Game/Scenes/Battle.unity` to play. A 1v1 skirmish works: Supply, a barracks, recruitment, a computer opponent and victory. `Assets/_Spike/` is throwaway. `SampleScene`, `Assets/TutorialInfo/` and `Assets/Readme.asset` are template leftovers.
 
 ## Code architecture
 
 - `RTS.Sim` (`noEngineReferences`): all game state. Outside code changes it only through `Command` objects passed to `Simulation.Enqueue`, applied at the next `Step()` (20 Hz), validated there and logged. Readers use `IWorldView`.
-- Movement is per squad: A* on `NavGrid` gives one path, soldiers follow formation slots. Maps are `MapAsset` (`RTS.Content`), turned into a `MapDefinition` for the simulation and the view.
-- `RTS.AI` (engine-free): the placeholder opponent; reads `IWorldView`, issues commands. Combat numbers live in `Assets/_Game/Data/CombatRules.asset` (defaults in `CombatRules.cs`); balance tests load the asset.
+- Movement is per squad: A* on `NavGrid` gives one path, soldiers follow formation slots.  Buildings occupy `NavGrid` cells (`SetOccupied`); anything holding its own grid must be told. Maps are `MapAsset` (`RTS.Content`), turned into a `MapDefinition` for the simulation and the view.
+- `RTS.AI` (engine-free): the computer opponent; reads `IWorldView`, issues commands. Combat numbers live in `Assets/_Game/Data/CombatRules.asset` (defaults in `CombatRules.cs`); balance tests load the asset.
 - `RTS.Client`: instanced drawing, camera, selection and orders. `RTS.App` (`MatchRunner`): owns the simulation and tick loop. `RTS.DevTools`: timing overlay (F3 paths and slots) and benchmark. Performance results and the reference PC are in `docs/performance.md`.
 - A new command type needs a case in `CommandSerializer` and a sample in `CommandTests` (a test fails otherwise). New simulation state must be added to `Simulation.StateHash`.
 

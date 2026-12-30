@@ -9,18 +9,22 @@ user decides something, and before a context reset. History belongs in git and t
 |---|---|
 | 0 Foundation | Done |
 | 1 Movement and rendering | Done; the user tried it and said everything seems OK |
-| 2 Combat (fun gate) | Done; the user accepted it "for now" and said to go on (2026-12-30) |
-| 3–6 | Not started |
+| 2 Combat (fun gate) | Done; the user accepted it "for now" and said to go on |
+| 3 MVP skirmish | **Built. The user hasn't played it.** |
+| 4–6 | Not started |
 
-- Branch: `phase-2-combat` (contains Phases 0 and 1). `main` is still the initial commit; nothing merged.
-- 76 EditMode tests pass, including mirror matches and counters. Performance is in `performance.md`.
-- New combat controls checked with simulated input in Play Mode (all passed).
+- Branch: `phase-3-skirmish` (contains Phases 0–2). `main` is still the initial commit; nothing merged.
+- 90 EditMode tests pass. Performance is in `performance.md`.
+- A match: build a barracks, recruit, destroy the enemy main building. 2.4 min to beat an idle player; 3–8 min
+  between two computer players.
 - Playtest build: `Builds/RTS-playtest.zip` (not in git; rebuild after changes).
-- No independent code review of Phase 2 yet (self-review only).
+- No independent code review of Phases 2 or 3 (self-review only).
 
 ## Next step
 
-Phase 3 (MVP skirmish, spec §8) on branch `phase-3-skirmish`. Combat tuning feedback can still arrive.
+The user plays a match. Then, when they say so: the two-process replication spike (throwaway, spec §8) and the
+Phase 4 design. Phase 4 needs decisions M9–M15 (spec §6.2) first. The user wrote "continue with phase 4"
+while Phase 3 wasn't built yet; Phase 3 was done first because Phase 4 builds on it.
 
 ## Decisions
 
@@ -31,5 +35,8 @@ Phase 3 (MVP skirmish, spec §8) on branch `phase-3-skirmish`. Combat tuning fee
 
 ## Calls made while building, for the user to confirm
 
+- The Phase 3 placeholders (table in `superpowers/plans/2026-12-30-phase-3-skirmish.md`): M6 destroy the main
+  building to win, M7 4 Supply/s and 300 to start, M8 no workers for construction.
+- Matches use `SkirmishMap` (rotationally symmetric). The older `TestMap` gave one side a large edge.
 - "Archers beat spearmen" is tested as archers behind a spear screen beating equal-cost spears, not head-on.
 - Squads all decide on the same tick; staggering them favoured one side in mirror fights.

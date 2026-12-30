@@ -59,3 +59,15 @@ Not directly comparable with the Phase 1 table, which was at 2560 × 1440 and wi
 | 960 | 1.2 ms | 0.8 ms | 0.8 ms | 1.8 ms | 11 ms |
 
 **Phase 2 target (200 soldiers: frame ≤ 16.6 ms, tick ≤ 4 ms): met.**
+
+## Phase 3 results (2026-12-30)
+
+Same method as Phase 2, on the skirmish map with both main buildings. `-army N` adds to the 80-soldier opening.
+
+| Soldiers | Frame p95 | Frame max | CPU p95 | GPU p95 | Tick p95 | Tick max |
+|---|---|---|---|---|---|---|
+| 280 | 1.1 ms | 15 ms | 0.7 ms | 0.6 ms | 0.59 ms | 8.2 ms |
+| 1080 | 1.3 ms | 27 ms | 0.9 ms | 0.9 ms | 2.3 ms | 26 ms |
+
+**Phase 1 budgets at 200+ soldiers (frame p95 ≤ 16.6 ms, tick p95 ≤ 4 ms): met.** The tick maximum comes from
+all squads planning on the same tick; keeping a path while its goal hasn't moved removed most of it.
