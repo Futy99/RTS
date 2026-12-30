@@ -11,30 +11,24 @@ user decides something, and before a context reset. History belongs in git and t
 | 1 Movement and rendering | Done; the user tried it and said everything seems OK |
 | 2 Combat (fun gate) | Done; the user accepted it "for now" and said to go on |
 | 3 MVP skirmish | Built. The user played it: "a start", not entertaining yet; keep building systems |
-| 4–6 | Not started |
+| 4 Economy and logistics | Slice 1, step 1 (builders, outposts, depots) built; the user has not tried it |
+| 5–6 | Not started |
 
-- Branch: `phase-3-skirmish` (contains Phases 0–2). `main` is still the initial commit; nothing merged.
-- 90 EditMode tests pass. Performance is in `performance.md`.
-- A match: build a barracks, recruit, destroy the enemy main building. 2.4 min to beat an idle player; 3–8 min
-  between two computer players.
+- Branch: `phase-4-building` (contains Phases 0–3). `main` is still the initial commit; nothing merged.
+- 122 EditMode tests pass. Performance and match lengths are in `performance.md`.
+- A match: builders put up a barracks, outposts and depots; recruit; destroy the enemy main building. Keys: `Q`
+  barracks, `E` outpost, `I` depot, `O` builders, right click a foundation with builders to work on it.
+  Computer against computer: 4–9 min.
 - Playtest build: `Builds/RTS-playtest.zip` (not in git; rebuild after changes).
-- No independent code review of Phases 2 or 3 (self-review only).
+- No independent code review of Phases 2–4 (self-review only).
 
 ## Next step
 
-**Continue Phase 4 slice 1, step 1 from task 3** of `superpowers/plans/2026-12-30-phase-4-step-1-building.md`, on
-branch `phase-4-building` (tasks 0–2 committed: builder crews, construction by builders; 104 tests passed).
-Design: `superpowers/specs/2026-12-30-economy-logistics-design.md`. Step 2 (roads, trade wagons) needs its own plan.
-The user chose to run it in one session, without subagents (so the final review is a self-review).
+**The user tries step 1.** Then write the plan for step 2 (roads and trade wagons) from
+`superpowers/specs/2026-12-30-economy-logistics-design.md`. They ran step 1 in one session, without subagents.
 
-- **First:** the Editor was frozen by a test loop when the session paused; it needs a restart. Then run all
-  EditMode tests: one test helper changed after the last green run (`ConstructionTests.TicksToFinish`).
-- **The game is half-way:** foundations can be placed but the player has no way to send builders until task 5.
-  The computer opponent already can. `Builds/` still holds the older, complete build.
-- Ledger and test script: `.superpowers/sdd/2026-12-30-phase-4-step-1-building/` (`t.sh [filter]` compiles and
-  tests; git-ignored).
-- `ProjectSettings/ProjectSettings.asset` and `Packages/com.unity.dedicated-server` show as changed; not from
-  this work, left uncommitted.
+- `ProjectSettings/ProjectSettings.asset` and `ProjectSettings/Packages/com.unity.dedicated-server` show as
+  changed; not from this work, left uncommitted.
 - A test must never loop without a limit: it freezes the open Editor.
 - The two-process replication spike (throwaway, end of Phase 3 in spec §8) is still not done.
 
@@ -52,7 +46,9 @@ The user chose to run it in one session, without subagents (so the final review 
 ## Calls made while building, for the user to confirm
 
 - The Phase 3 placeholders (table in `superpowers/plans/2026-12-30-phase-3-skirmish.md`): M6 destroy the main
-  building to win, M7 4 Supply/s and 300 to start, M8 no workers for construction.
+  building to win, M7 4 Supply/s and 300 to start. (M8, construction without workers, is replaced by builder crews.)
 - Matches use `SkirmishMap` (rotationally symmetric). The older `TestMap` gave one side a large edge.
 - "Archers beat spearmen" is tested as archers behind a spear screen beating equal-cost spears, not head-on.
 - Squads all decide on the same tick; staggering them favoured one side in mirror fights.
+- Step 1: depot sites at (±16,±36), (±35,∓15), (±32,±10); only a depot may be built on or beside a site.
+- Step 1: the computer opponent expands only on its own half, and saves for it once it has two squads.

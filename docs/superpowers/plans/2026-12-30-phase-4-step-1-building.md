@@ -67,10 +67,10 @@ test `OutpostTests.cs`.
 **Produces:** `BuildingType.Outpost`; `float EconomyRules.RadiusOf(BuildingType)` (Main 22, Outpost 15, else 0);
 `CanPlace` and `PlaceBuildingCommand` accept Outpost.
 
-- [ ] Tests: `Outpost_CanBePlacedFarFromHome`; `Placement_RefusedInsideEnemyMainOrFinishedOutpost`;
+- [x] Tests: `Outpost_CanBePlacedFarFromHome`; `Placement_RefusedInsideEnemyMainOrFinishedOutpost`;
   `UnfinishedOutpost_HasNoRange`; `FinishedOutpost_AllowsBarracks`; `DestroyedOutpost_EndsItsRange`;
   `NewOutpost_LeavesEnemyBuildingsStanding`.
-- [ ] "Inside a circle" is measured from the building's centre. The 1 m margin and no-soldiers rules stay.
+- [x] "Inside a circle" is measured from the building's centre. The 1 m margin and no-soldiers rules stay.
   Commit `feat: add outposts with build ranges`.
 
 ## Task 4: resource sites and depots
@@ -80,34 +80,34 @@ test `OutpostTests.cs`.
 **Produces:** `BuildingType.Depot`; `IReadOnlyList<Vector2> MapDefinition.Sites`; `IWorldView.SiteCount`,
 `Vector2 IWorldView.Site(int index)`.
 
-- [ ] Tests: `Depot_SnapsToSiteWithin3m`; `Depot_RefusedOffSiteOrOutOfRange`; `Depot_PaysOnlyWhenBuilt`
+- [x] Tests: `Depot_SnapsToSiteWithin3m`; `Depot_RefusedOffSiteOrOutOfRange`; `Depot_PaysOnlyWhenBuilt`
   (+3/s over 10 s); `Depot_StopsWithoutRangeAndResumes`; `Site_HoldsOneDepot`; `OtherBuildings_CannotCoverSite`;
   `SkirmishSites_AreSymmetricAndBuildable`.
-- [ ] Skirmish sites: (-12,-34), (35,-15), (-30,-5) and their negations; move any that hits blocked ground,
+- [x] Skirmish sites: (-12,-34), (35,-15), (-30,-5) and their negations; move any that hits blocked ground,
   keeping the symmetry. Commit `feat: add resource sites and depots`.
 
 ## Task 5: what you see and click
 
 **Files:** `Client/{CommandPanel,BuildingView,SquadOrders,BattleHud,MapView}.cs`, `App/MatchRunner.cs`.
 
-- [ ] Buttons and keys: `Q` barracks, `E` outpost, `I` depot, `O` builders, then the unit keys as now.
-- [ ] Ghost is green or red. Placing an outpost shows its circle; while placing anything, existing own and
+- [x] Buttons and keys: `Q` barracks, `E` outpost, `I` depot, `O` builders, then the unit keys as now.
+- [x] Ghost is green or red. Placing an outpost shows its circle; while placing anything, existing own and
   enemy circles show too. The depot ghost snaps to a site. Sites are marked on the ground.
-- [ ] Right click on your unfinished building with builders selected sends `BuildCommand`. Labels name the new
+- [x] Right click on your unfinished building with builders selected sends `BuildCommand`. Labels name the new
   buildings and show build percentage and health.
-- [ ] Check in Play Mode: place, build, earn; screenshot it. Commit `feat: add building controls and ghosts`.
+- [x] Check in Play Mode: place, build, earn; screenshot it. Commit `feat: add building controls and ghosts`.
 
 ## Task 6: the computer opponent expands
 
 **Files:** `AI/SkirmishOpponent.cs`, `Tests/EditMode/OpponentTests.cs`.
 
-- [ ] Tests: `Opponent_BuildsOutpostAndDepot` (within 6 minutes, unopposed); `Opponent_ReplacesLostCrew`;
+- [x] Tests: `Opponent_BuildsOutpostAndDepot` (within 6 minutes, unopposed); `Opponent_ReplacesLostCrew`;
   `Opponent_AttacksNearbyEnemyOutpost`; the existing 20 of 20 win against an idle player still holds.
-- [ ] Order: home depot, barracks, then outpost and depot at the nearest free site. When attacking, the nearest
+- [x] Order: home depot, barracks, then outpost and depot at the nearest free site. When attacking, the nearest
   enemy outpost or depot comes before the main building. Commit `feat: teach opponent to expand outward`.
 
 ## Task 7: verify and hand over
 
-- [ ] All tests pass; console clean; build; benchmark at 200+ soldiers within frame 16.6 ms and tick 4 ms p95.
-- [ ] Record match length in `performance.md`; rebuild the playtest zip; update `PROGRESS.md`, `CLAUDE.md`
+- [x] All tests pass; console clean; build; benchmark at 200+ soldiers within frame 16.6 ms and tick 4 ms p95.
+- [x] Record match length in `performance.md`; rebuild the playtest zip; update `PROGRESS.md`, `CLAUDE.md`
   (project state) and `BACKLOG.md`. Commit `feat: hand over building step`.

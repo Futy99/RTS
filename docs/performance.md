@@ -72,3 +72,18 @@ Same method as Phase 2, on the skirmish map with both main buildings. `-army N` 
 
 **Phase 1 budgets at 200+ soldiers (frame p95 ≤ 16.6 ms, tick p95 ≤ 4 ms): met.** The tick maximum comes from
 all squads planning on the same tick; keeping a path while its goal hasn't moved removed most of it.
+
+## Phase 4 step 1 results (2026-12-30)
+
+Same method as Phase 2, with builders, outposts and depots in the game. `-army N` adds to the 84-soldier opening.
+Frame times sit at the 8.3 ms pacing noted above.
+
+| Soldiers | Frame p95 | Frame max | CPU p95 | GPU p95 | Tick p95 | Tick max |
+|---|---|---|---|---|---|---|
+| 244 | 8.3 ms | 9 ms | 1.2 ms | 0.9 ms | 0.55 ms | 7.7 ms |
+| 1044 | 8.3 ms | 32 ms | 2.7 ms | 1.2 ms | 2.4 ms | 30 ms |
+
+**Budgets at 200+ soldiers (frame p95 ≤ 16.6 ms, tick p95 ≤ 4 ms): met.**
+
+Match length, ten headless matches between two computer players: 4.2–8.8 min. On the same map without resource
+sites: 2.4–3.1 min. Player 0 (south) won 9 of 10 with sites and 8 of 10 without.
