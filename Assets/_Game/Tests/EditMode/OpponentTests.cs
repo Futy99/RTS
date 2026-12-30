@@ -10,12 +10,14 @@ namespace RTS.Tests
     public class OpponentTests
     {
         /// <summary>The opening the game uses, on the game's map and numbers. Blue is south and does nothing.</summary>
-        static Simulation Match(uint seed)
+        /// <param name="only">Sets up one side only, so the other has no army to interfere.</param>
+        static Simulation Match(uint seed, PlayerId? only = null)
         {
             var map = UnityEditor.AssetDatabase.LoadAssetAtPath<MapAsset>("Assets/_Game/Data/SkirmishMap.asset");
             var rules = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesAsset>("Assets/_Game/Data/CombatRules.asset");
             var sim = new Simulation(seed, map.ToDefinition(), rules.Rules);
-            foreach (var command in MatchSetup.Opening(rules.Rules)) sim.Enqueue(command);
+            foreach (var command in MatchSetup.Opening(rules.Rules))
+                if (only == null || command.Player.Equals(only.Value)) sim.Enqueue(command);
             sim.Step();
             return sim;
         }
@@ -63,6 +65,71 @@ namespace RTS.Tests
             Assert.Greater(issued, 0);
             Assert.Greater(sim.BuildingCount, 2, "built a barracks");
             Assert.Greater(sim.SquadCount, 4, "recruited");
+        }
+
+        static int CountBuilt(Simulation sim, PlayerId owner, BuildingType type)
+        {
+            var count = 0;
+            for (var i = 0; i < sim.BuildingCount; i++)
+            {
+                var building = sim.Building(i);
+                if (building.Owner.Equals(owner) && building.Type == type && building.Health > 0f && building.Built)
+                    count++;
+            }
+            return count;
+        }
+
+        [Test]
+        public void Opponent_BuildsOutpostAndDepot()
+        {
+            var sim = Match(1, Red);
+            Play(sim, 6f, new SkirmishOpponent(Red));
+            Assert.GreaterOrEqual(CountBuilt(sim, Red, BuildingType.Outpost), 1, "outposts");
+            Assert.GreaterOrEqual(CountBuilt(sim, Red, BuildingType.Depot), 2, "home depot and one further out");
+            Assert.AreEqual(0, sim.RejectedCommands);
+        }
+
+        [Test]
+        public void Opponent_ReplacesLostCrew()
+        {
+            var sim = Match(1, Red);
+            var crew = -1;
+            for (var s = 0; s < sim.SquadCount; s++)
+                if (sim.Squad(s).Type == UnitType.Builders) crew = s;
+            sim.Enqueue(new SpawnSquadCommand(Blue, sim.Squad(crew).Position + new Vector2(4f, 0f),
+                new Vector2(-1f, 0f), 4, UnitType.Swordsmen));
+            sim.Step();
+            sim.Enqueue(new AttackSquadCommand(Blue, new SquadId(sim.SquadCount - 1), new SquadId(crew)));
+
+            Play(sim, 2f, new SkirmishOpponent(Red));
+
+            Assert.AreEqual(0, sim.Squad(crew).Alive, "the first crew died");
+            var replaced = false;
+            for (var s = 0; s < sim.SquadCount; s++)
+            {
+                var squad = sim.Squad(s);
+                replaced |= squad.Owner.Equals(Red) && squad.Type == UnitType.Builders && squad.Alive > 0;
+            }
+            Assert.IsTrue(replaced);
+        }
+
+        [Test]
+        public void Opponent_AttacksNearbyEnemyOutpost()
+        {
+            var sim = Match(1, Red);
+            sim.Enqueue(new SpawnBuildingCommand(Blue, BuildingType.Main, new Vector2(0f, -45f)));
+            sim.Enqueue(new SpawnBuildingCommand(Blue, BuildingType.Outpost, new Vector2(-24f, 14f)));
+            sim.Step();
+            var main = sim.BuildingCount - 2;
+            var outpost = sim.BuildingCount - 1;
+            var opponent = new SkirmishOpponent(Red);
+            for (var t = 0; t < 6 * 60 * Simulation.TicksPerSecond && sim.Building(outpost).Health > 0f; t++)
+            {
+                opponent.Think(sim, sim.Enqueue);
+                sim.Step();
+            }
+            Assert.AreEqual(0f, sim.Building(outpost).Health);
+            Assert.AreEqual(sim.Building(main).MaxHealth, sim.Building(main).Health, "the outpost came first");
         }
     }
 }

@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using RTS.Sim;
 
 namespace RTS.AI
 {
     /// <summary>
-    /// The computer player: builds a barracks, recruits, defends its base and attacks once it has an army. It plays
+    /// The computer player: builds, expands to resource sites, recruits, defends its base and attacks once it has an army. It plays
     /// by the player's rules, reading the world view and issuing commands.
     /// </summary>
     public sealed class SkirmishOpponent
@@ -18,6 +19,8 @@ namespace RTS.AI
         const float ThreatMetres = 30f;
         const float EngageMetres = 18f;
         const float PreferenceMetres = 15f;
+        const float OutpostFromSite = 8f;
+        const int SquadsBeforeSaving = 2;
 
         static readonly UnitType[] Rotation =
             { UnitType.Spearmen, UnitType.Swordsmen, UnitType.Archers, UnitType.Cavalry };
@@ -40,10 +43,131 @@ namespace RTS.AI
             _nextThink = world.Tick + ThinkTicks;
             if (!FindBuilding(world, BuildingType.Main, true, out var home)) return;
 
-            if (FindBuilding(world, BuildingType.Barracks, true, out var barracks)) Recruit(world, barracks, issue);
-            else Build(world, world.Building(home).Position, issue);
+            var hasBarracks = FindBuilding(world, BuildingType.Barracks, true, out var barracks);
+            // One foundation at a time: there is usually only one crew.
+            var placed = false;
+            var saving = Unfinished(world) < 0
+                ? Develop(world, world.Building(home).Position, hasBarracks, command =>
+                {
+                    placed = true;
+                    issue(command);
+                })
+                : 0f;
+            // The view still shows the Supply a placement is about to take, so recruiting waits a turn.
+            if (hasBarracks && !placed) Recruit(world, barracks, saving, issue);
             Construct(world, home, issue);
             Command(world, world.Building(home).Position, issue);
+        }
+
+        // Home depot, then barracks, then outposts and depots on the sites of this half. Returns the Supply to put
+        // aside for the next of them.
+        float Develop(IWorldView world, Vector2 home, bool hasBarracks, Action<Command> issue)
+        {
+            var sites = new List<Vector2>();
+            for (var i = 0; i < world.SiteCount; i++) sites.Add(world.Site(i));
+            sites.Sort((a, b) => Vector2.DistanceSquared(a, home).CompareTo(Vector2.DistanceSquared(b, home)));
+
+            var depotCost = _rules.Economy[BuildingType.Depot].Cost;
+            foreach (var site in sites)
+            {
+                if (Vector2.Distance(site, home) > _rules.Economy.BuildRadius || BuildingOn(world, site) >= 0) continue;
+                if (world.Supply(_player) < depotCost) return depotCost;
+                if (TryPlace(world, BuildingType.Depot, site, issue)) return 0f;
+            }
+
+            if (!hasBarracks)
+            {
+                Build(world, home, issue);
+                return 0f;
+            }
+
+            foreach (var site in sites)
+            {
+                var standing = BuildingOn(world, site);
+                if (standing >= 0 && !world.Building(standing).Owner.Equals(_player)) continue;
+                var covered = Covered(world, site);
+                if (standing >= 0 && covered || OnEnemyHalf(world, site, home)) continue;
+
+                var type = covered ? BuildingType.Depot : BuildingType.Outpost;
+                var cost = _rules.Economy[type].Cost;
+                if (world.Supply(_player) < cost) return cost;
+                if (covered)
+                {
+                    if (TryPlace(world, type, site, issue)) return 0f;
+                    continue;
+                }
+
+                var toward = Vector2.Normalize(home - site);
+                for (var step = 0; step < 8; step++)
+                {
+                    var angle = (step % 2 == 0 ? 1 : -1) * ((step + 1) / 2) * MathF.PI / 4f;
+                    var spot = site + Vector2.Transform(toward, Matrix3x2.CreateRotation(angle)) * OutpostFromSite;
+                    if (TryPlace(world, type, spot, issue)) return 0f;
+                }
+            }
+            return 0f;
+        }
+
+        bool TryPlace(IWorldView world, BuildingType type, Vector2 spot, Action<Command> issue)
+        {
+            if (!world.CanPlace(_player, type, spot)) return false;
+            issue(new PlaceBuildingCommand(_player, type, spot));
+            return true;
+        }
+
+        static int BuildingOn(IWorldView world, Vector2 site)
+        {
+            for (var i = 0; i < world.BuildingCount; i++)
+            {
+                var building = world.Building(i);
+                if (building.Health > 0f && Vector2.DistanceSquared(building.Position, site) < 1f) return i;
+            }
+            return -1;
+        }
+
+        bool Covered(IWorldView world, Vector2 point)
+        {
+            for (var i = 0; i < world.BuildingCount; i++)
+            {
+                var building = world.Building(i);
+                if (building.Owner.Equals(_player) && building.Health > 0f && building.Built &&
+                    Vector2.Distance(building.Position, point) <= _rules.Economy.RadiusOf(building.Type))
+                    return true;
+            }
+            return false;
+        }
+
+        bool OnEnemyHalf(IWorldView world, Vector2 point, Vector2 home) =>
+            FindBuilding(world, BuildingType.Main, false, out var theirs) &&
+            Vector2.Distance(point, world.Building(theirs).Position) < Vector2.Distance(point, home);
+
+        int Unfinished(IWorldView world)
+        {
+            for (var i = 0; i < world.BuildingCount; i++)
+            {
+                var building = world.Building(i);
+                if (building.Owner.Equals(_player) && building.Health > 0f && !building.Built) return i;
+            }
+            return -1;
+        }
+
+        // What to tear down: the outlying buildings nearest home first, the main building last.
+        int Objective(IWorldView world, Vector2 home)
+        {
+            var best = -1;
+            var bestDistance = float.MaxValue;
+            for (var i = 0; i < world.BuildingCount; i++)
+            {
+                var building = world.Building(i);
+                if (building.Owner.Equals(_player) || building.Health <= 0f ||
+                    building.Type != BuildingType.Outpost && building.Type != BuildingType.Depot) continue;
+                var distance = Vector2.DistanceSquared(building.Position, home);
+                if (distance >= bestDistance) continue;
+                best = i;
+                bestDistance = distance;
+            }
+            if (best < 0) FindBuilding(world, BuildingType.Main, false, out best);
+            return best;
         }
 
         bool FindBuilding(IWorldView world, BuildingType type, bool own, out int index)
@@ -61,12 +185,7 @@ namespace RTS.AI
         // Keeps one crew alive and puts idle crews on whatever is unfinished.
         void Construct(IWorldView world, int home, Action<Command> issue)
         {
-            var unfinished = -1;
-            for (var i = 0; i < world.BuildingCount && unfinished < 0; i++)
-            {
-                var building = world.Building(i);
-                if (building.Owner.Equals(_player) && building.Health > 0f && !building.Built) unfinished = i;
-            }
+            var unfinished = Unfinished(world);
 
             var crews = 0;
             for (var s = 0; s < world.SquadCount; s++)
@@ -97,15 +216,28 @@ namespace RTS.AI
             }
         }
 
-        void Recruit(IWorldView world, int barracks, Action<Command> issue)
+        void Recruit(IWorldView world, int barracks, float saving, Action<Command> issue)
         {
             var building = world.Building(barracks);
             if (!building.Built || building.Queued >= QueueDepth) return;
             // Every other squad answers what the enemy has most of; the rest keep the army mixed.
             var type = _recruited % 2 == 0 ? Rotation[_recruited / 2 % Rotation.Length] : CounterToEnemy(world);
-            if (world.Supply(_player) < _rules[type].Cost) return;
+            // With a few squads to hold with, expanding comes before more of them.
+            if (Army(world) < SquadsBeforeSaving) saving = 0f;
+            if (world.Supply(_player) < _rules[type].Cost + saving) return;
             issue(new RecruitCommand(_player, barracks, type));
             _recruited++;
+        }
+
+        int Army(IWorldView world)
+        {
+            var squads = 0;
+            for (var s = 0; s < world.SquadCount; s++)
+            {
+                var squad = world.Squad(s);
+                if (squad.Owner.Equals(_player) && squad.Alive > 0 && squad.Type != UnitType.Builders) squads++;
+            }
+            return squads;
         }
 
         UnitType CounterToEnemy(IWorldView world)
@@ -142,7 +274,7 @@ namespace RTS.AI
             else if (mine <= RetreatSquads) _attacking = false;
             if (!threatened && !_attacking) return;
 
-            var hasObjective = FindBuilding(world, BuildingType.Main, false, out var objective);
+            var objective = Objective(world, home);
             for (var s = 0; s < world.SquadCount; s++)
             {
                 var squad = world.Squad(s);
@@ -155,7 +287,7 @@ namespace RTS.AI
                 {
                     if (enemy != squad.Target) issue(new AttackSquadCommand(_player, squad.Id, new SquadId(enemy)));
                 }
-                else if (hasObjective && squad.TargetBuilding != objective)
+                else if (objective >= 0 && squad.TargetBuilding != objective)
                 {
                     issue(new AttackBuildingCommand(_player, squad.Id, objective));
                 }
