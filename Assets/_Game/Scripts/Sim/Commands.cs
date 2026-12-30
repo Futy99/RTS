@@ -28,11 +28,27 @@ namespace RTS.Sim
     {
         public SquadId Squad { get; }
         public Vector2 Destination { get; }
+        /// <summary>Facing to take on arrival; without it the squad keeps its direction of travel.</summary>
+        public Vector2? Facing { get; }
 
-        public MoveSquadCommand(PlayerId player, SquadId squad, Vector2 destination) : base(player)
+        public MoveSquadCommand(PlayerId player, SquadId squad, Vector2 destination, Vector2? facing = null)
+            : base(player)
         {
             Squad = squad;
             Destination = destination;
+            Facing = facing;
+        }
+    }
+
+    public sealed class SetFormationCommand : Command
+    {
+        public SquadId Squad { get; }
+        public FormationType Formation { get; }
+
+        public SetFormationCommand(PlayerId player, SquadId squad, FormationType formation) : base(player)
+        {
+            Squad = squad;
+            Formation = formation;
         }
     }
 }

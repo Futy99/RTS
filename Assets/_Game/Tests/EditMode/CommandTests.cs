@@ -11,7 +11,8 @@ namespace RTS.Tests
         static readonly Command[] Samples =
         {
             new SpawnSquadCommand(new PlayerId(3), new Vector2(1.5f, -2), Vector2.UnitX, 40),
-            new MoveSquadCommand(new PlayerId(1), new SquadId(7), new Vector2(-4, 9.25f)),
+            new MoveSquadCommand(new PlayerId(1), new SquadId(7), new Vector2(-4, 9.25f), Vector2.UnitX),
+            new SetFormationCommand(new PlayerId(2), new SquadId(3), FormationType.Wedge),
         };
 
         [Test]

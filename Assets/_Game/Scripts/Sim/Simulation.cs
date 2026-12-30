@@ -22,29 +22,50 @@ namespace RTS.Sim
         public const float TickSeconds = 1f / TicksPerSecond;
         public const int MaxSquadSize = 500;
 
-        // Placeholder values until unit definitions exist.
-        const float SquadSpeed = 4f;
-        const float SoldierSpeed = 5f;
-        const float Spacing = 1.2f;
         const float SpawnJitter = 0.2f;
 
         readonly SimRandom _random;
         readonly Queue<Command> _pending = new Queue<Command>();
         readonly List<LoggedCommand> _log = new List<LoggedCommand>();
-        SquadState[] _squads = new SquadState[16];
-        Vector2[] _positions = new Vector2[256];
-        Vector2[] _slots = new Vector2[256]; // local: x = right, y = forward
+        readonly SimState _state = new SimState();
+        readonly NavGrid _grid;
+        readonly Pathfinder _pathfinder;
+        readonly SpatialHash _hash;
+        readonly SquadMovement _squadMovement;
+        readonly SoldierMovement _soldierMovement;
 
-        public Simulation(uint seed) => _random = new SimRandom(seed);
+        public Simulation(uint seed) : this(seed, MapDefinition.Open(256, 256)) { }
+
+        public Simulation(uint seed, MapDefinition map)
+        {
+            _random = new SimRandom(seed);
+            _grid = new NavGrid(map);
+            _pathfinder = new Pathfinder(_grid);
+            _hash = new SpatialHash(map.Width, map.Height);
+            _squadMovement = new SquadMovement(_state, _grid, _hash);
+            _soldierMovement = new SoldierMovement(_state, _grid, _hash);
+        }
 
         public int Tick { get; private set; }
-        public int SoldierCount { get; private set; }
-        public int SquadCount { get; private set; }
+        public int SoldierCount => _state.SoldierCount;
+        public int SquadCount => _state.Squads.Count;
         public int RejectedCommands { get; private set; }
         public IReadOnlyList<LoggedCommand> CommandLog => _log;
 
-        public Vector2 SoldierPosition(int index) => _positions[index];
-        public SquadState Squad(int index) => _squads[index];
+        public Vector2 SoldierPosition(int index) => _state.Positions[index];
+        public Vector2 SlotPosition(int index) => _state.Slots[index];
+
+        public SquadState Squad(int index)
+        {
+            var squad = _state.Squads[index];
+            return new SquadState(new SquadId(index), squad.Owner, squad.Position, squad.Facing, squad.Destination,
+                squad.Formation, squad.FirstSoldier, squad.SoldierCount);
+        }
+
+        public int PathLength(int squad) => _state.Squads[squad].Path.Count - _state.Squads[squad].PathIndex;
+
+        public Vector2 PathPoint(int squad, int index) =>
+            _state.Squads[squad].Path[_state.Squads[squad].PathIndex + index];
 
         public void Enqueue(Command command) => _pending.Enqueue(command);
 
@@ -52,7 +73,9 @@ namespace RTS.Sim
         {
             while (_pending.Count > 0)
                 Apply(_pending.Dequeue());
-            Move();
+            _hash.Rebuild(_state.Positions, _state.SoldierCount);
+            _squadMovement.Step(TickSeconds);
+            _soldierMovement.Step(TickSeconds);
             Tick++;
         }
 
@@ -61,17 +84,18 @@ namespace RTS.Sim
             var hash = 14695981039346656037UL;
             Add(ref hash, Tick);
             Add(ref hash, (int)_random.State);
-            for (var i = 0; i < SquadCount; i++)
+            foreach (var squad in _state.Squads)
             {
-                var squad = _squads[i];
                 Add(ref hash, squad.Owner.Value);
                 Add(ref hash, squad.Position);
                 Add(ref hash, squad.Facing);
                 Add(ref hash, squad.Destination);
+                Add(ref hash, (int)squad.Formation);
                 Add(ref hash, squad.SoldierCount);
+                Add(ref hash, squad.Path.Count - squad.PathIndex);
             }
             for (var i = 0; i < SoldierCount; i++)
-                Add(ref hash, _positions[i]);
+                Add(ref hash, _state.Positions[i]);
             return hash;
         }
 
@@ -90,6 +114,7 @@ namespace RTS.Sim
             {
                 SpawnSquadCommand spawn => TrySpawn(spawn),
                 MoveSquadCommand move => TryMove(move),
+                SetFormationCommand formation => TrySetFormation(formation),
                 _ => false,
             };
             if (!accepted) RejectedCommands++;
@@ -101,81 +126,69 @@ namespace RTS.Sim
             if (!IsFinite(command.Position) || !IsFinite(command.Facing)) return false;
 
             var facing = command.Facing.LengthSquared() > 0.0001f ? Vector2.Normalize(command.Facing) : Vector2.UnitY;
-            var first = SoldierCount;
-            Grow(ref _positions, first + command.Count);
-            Grow(ref _slots, first + command.Count);
-            Grow(ref _squads, SquadCount + 1);
+            var position = _grid.NearestWalkable(command.Position);
+            var squad = new SquadData
+            {
+                Owner = command.Player,
+                Position = position,
+                Destination = position,
+                Facing = facing,
+                FirstSoldier = _state.SoldierCount,
+                SoldierCount = command.Count,
+            };
 
-            var columns = (int)Math.Ceiling(Math.Sqrt(command.Count * 2));
-            var rows = (command.Count + columns - 1) / columns;
+            _state.Reserve(_state.SoldierCount + command.Count);
+            var right = new Vector2(facing.Y, -facing.X);
             for (var i = 0; i < command.Count; i++)
             {
-                var row = i / columns;
-                var inRow = Math.Min(columns, command.Count - row * columns);
-                _slots[first + i] = new Vector2(
-                    (i % columns - (inRow - 1) * 0.5f) * Spacing,
-                    ((rows - 1) * 0.5f - row) * Spacing);
+                var soldier = squad.FirstSoldier + i;
+                var local = Formation.Slot(squad.Formation, i, command.Count, int.MaxValue, MovementSettings.Spacing);
+                var slot = position + right * local.X + facing * local.Y;
                 var jitter = new Vector2(
                     _random.Range(-SpawnJitter, SpawnJitter),
                     _random.Range(-SpawnJitter, SpawnJitter));
-                _positions[first + i] = SlotPosition(command.Position, facing, _slots[first + i]) + jitter;
+                _state.SquadOf[soldier] = _state.Squads.Count;
+                _state.Slots[soldier] = slot;
+                _state.Positions[soldier] = _grid.NearestWalkable(slot + jitter);
             }
-
-            _squads[SquadCount] = new SquadState(new SquadId(SquadCount), command.Player, command.Position, facing,
-                command.Position, first, command.Count);
-            SquadCount++;
-            SoldierCount += command.Count;
+            _state.Squads.Add(squad);
+            _state.SoldierCount += command.Count;
             return true;
         }
 
         bool TryMove(MoveSquadCommand command)
         {
-            var index = command.Squad.Value;
-            if (index < 0 || index >= SquadCount || !IsFinite(command.Destination)) return false;
-            var squad = _squads[index];
-            if (!squad.Owner.Equals(command.Player)) return false;
+            var squad = OwnedSquad(command.Squad, command.Player);
+            if (squad == null || !IsFinite(command.Destination)) return false;
+            if (command.Facing.HasValue && !IsFinite(command.Facing.Value)) return false;
 
-            var offset = command.Destination - squad.Position;
-            var facing = offset.LengthSquared() > 0.01f ? Vector2.Normalize(offset) : squad.Facing;
-            _squads[index] = new SquadState(squad.Id, squad.Owner, squad.Position, facing, command.Destination,
-                squad.FirstSoldier, squad.SoldierCount);
+            squad.HasArrivalFacing = command.Facing.HasValue && command.Facing.Value.LengthSquared() > 0.0001f;
+            if (squad.HasArrivalFacing) squad.ArrivalFacing = Vector2.Normalize(command.Facing.Value);
+
+            var width = Formation.Width(squad.Formation, squad.SoldierCount, MovementSettings.Spacing);
+            _pathfinder.Find(squad.Position, command.Destination, width * 0.5f + 0.5f, squad.Path);
+            squad.PathIndex = 0;
+            squad.Destination = squad.Path.Count > 0 ? squad.Path[squad.Path.Count - 1] : squad.Position;
+            squad.TrailCount = 0;
+            squad.Trail[squad.TrailCount++] = squad.Position;
             return true;
         }
 
-        void Move()
+        bool TrySetFormation(SetFormationCommand command)
         {
-            for (var s = 0; s < SquadCount; s++)
-            {
-                var squad = _squads[s];
-                var position = MoveTowards(squad.Position, squad.Destination, SquadSpeed * TickSeconds);
-                _squads[s] = new SquadState(squad.Id, squad.Owner, position, squad.Facing, squad.Destination,
-                    squad.FirstSoldier, squad.SoldierCount);
-
-                for (var i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount; i++)
-                    _positions[i] = MoveTowards(_positions[i], SlotPosition(position, squad.Facing, _slots[i]),
-                        SoldierSpeed * TickSeconds);
-            }
+            var squad = OwnedSquad(command.Squad, command.Player);
+            if (squad == null || command.Formation > FormationType.Square) return false;
+            squad.Formation = command.Formation;
+            return true;
         }
 
-        static Vector2 SlotPosition(Vector2 anchor, Vector2 facing, Vector2 slot)
+        SquadData OwnedSquad(SquadId id, PlayerId player)
         {
-            var right = new Vector2(facing.Y, -facing.X);
-            return anchor + right * slot.X + facing * slot.Y;
-        }
-
-        static Vector2 MoveTowards(Vector2 from, Vector2 to, float maxDistance)
-        {
-            var offset = to - from;
-            var distance = offset.Length();
-            return distance <= maxDistance ? to : from + offset * (maxDistance / distance);
+            if (id.Value < 0 || id.Value >= _state.Squads.Count) return null;
+            var squad = _state.Squads[id.Value];
+            return squad.Owner.Equals(player) ? squad : null;
         }
 
         static bool IsFinite(Vector2 value) => float.IsFinite(value.X) && float.IsFinite(value.Y);
-
-        static void Grow<T>(ref T[] array, int required)
-        {
-            if (required > array.Length)
-                Array.Resize(ref array, Math.Max(required, array.Length * 2));
-        }
     }
 }

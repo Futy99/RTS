@@ -8,6 +8,7 @@ namespace RTS.Sim
     {
         const byte SpawnSquad = 1;
         const byte MoveSquad = 2;
+        const byte SetFormation = 3;
 
         public static byte[] Serialize(Command command)
         {
@@ -27,6 +28,14 @@ namespace RTS.Sim
                     writer.Write(move.Player.Value);
                     writer.Write(move.Squad.Value);
                     Write(writer, move.Destination);
+                    writer.Write(move.Facing.HasValue);
+                    if (move.Facing.HasValue) Write(writer, move.Facing.Value);
+                    break;
+                case SetFormationCommand set:
+                    writer.Write(SetFormation);
+                    writer.Write(set.Player.Value);
+                    writer.Write(set.Squad.Value);
+                    writer.Write((byte)set.Formation);
                     break;
                 default:
                     throw new ArgumentException($"Unknown command {command.GetType().Name}");
@@ -45,7 +54,13 @@ namespace RTS.Sim
                 case SpawnSquad:
                     return new SpawnSquadCommand(player, ReadVector(reader), ReadVector(reader), reader.ReadInt32());
                 case MoveSquad:
-                    return new MoveSquadCommand(player, new SquadId(reader.ReadInt32()), ReadVector(reader));
+                    var squad = new SquadId(reader.ReadInt32());
+                    var destination = ReadVector(reader);
+                    var facing = reader.ReadBoolean() ? ReadVector(reader) : (Vector2?)null;
+                    return new MoveSquadCommand(player, squad, destination, facing);
+                case SetFormation:
+                    return new SetFormationCommand(player, new SquadId(reader.ReadInt32()),
+                        (FormationType)reader.ReadByte());
                 default:
                     throw new InvalidDataException($"Unknown command type {type}");
             }
