@@ -72,6 +72,9 @@ namespace RTS.Sim
                 return;
             }
 
+            // Builders never go after anyone.
+            if (squad.Type == UnitType.Builders) return;
+
             if (squad.Stance == Stance.Hold)
             {
                 squad.TargetSquad = -1;

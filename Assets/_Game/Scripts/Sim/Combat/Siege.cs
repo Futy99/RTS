@@ -23,6 +23,7 @@ namespace RTS.Sim
             {
                 if (_state.Health[i] <= 0f || _state.Cooldown[i] > 0f || _state.Target[i] >= 0) continue;
                 var squad = _state.Squads[_state.SquadOf[i]];
+                if (squad.Type == UnitType.Builders) continue;
                 if (squad.Order == SquadOrder.Move && squad.Moving && !squad.Blocked) continue;
 
                 var unit = _rules[squad.Type];

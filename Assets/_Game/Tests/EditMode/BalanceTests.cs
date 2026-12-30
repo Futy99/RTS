@@ -89,6 +89,7 @@ namespace RTS.Tests
             var fair = true;
             foreach (UnitType type in System.Enum.GetValues(typeof(UnitType)))
             {
+                if (type == UnitType.Builders) continue; // they never fight
                 var wins = 0;
                 // Consecutive seeds, so the sides swap ends.
                 for (uint seed = 1; seed <= 200; seed++)

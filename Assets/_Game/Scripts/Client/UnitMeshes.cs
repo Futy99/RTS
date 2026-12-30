@@ -12,7 +12,7 @@ namespace RTS.Client
             var body = Part(capsule, new Vector3(0f, 0.7f, 0f), new Vector3(0.6f, 0.7f, 0.6f));
             var nose = Part(cube, new Vector3(0f, 0.95f, 0.3f), new Vector3(0.2f, 0.2f, 0.25f));
 
-            var meshes = new Mesh[4];
+            var meshes = new Mesh[5];
             meshes[(int)UnitType.Spearmen] = Combine("Spearman", body, nose,
                 Part(cube, new Vector3(0.3f, 1.2f, 0.45f), new Vector3(0.08f, 0.08f, 2f), -20f));
             meshes[(int)UnitType.Swordsmen] = Combine("Swordsman", body, nose,
@@ -27,6 +27,10 @@ namespace RTS.Client
                 Part(cube, new Vector3(0f, 0.25f, -0.5f), new Vector3(0.4f, 0.5f, 0.15f)),
                 Part(cube, new Vector3(0f, 0.25f, 0.5f), new Vector3(0.4f, 0.5f, 0.15f)),
                 Part(capsule, new Vector3(0f, 1.45f, -0.1f), new Vector3(0.45f, 0.5f, 0.45f)));
+            // A man beside a handcart.
+            meshes[(int)UnitType.Builders] = Combine("Builder", body, nose,
+                Part(cube, new Vector3(0.65f, 0.55f, 0.1f), new Vector3(0.5f, 0.35f, 0.8f)),
+                Part(cube, new Vector3(0.65f, 0.22f, 0.1f), new Vector3(0.7f, 0.4f, 0.12f)));
             return meshes;
         }
 

@@ -33,7 +33,7 @@ namespace RTS.DevTools
             if (keyboard.f4Key.wasPressedThisFrame) _runner.OpponentActive = !_runner.OpponentActive;
             if (keyboard.f8Key.wasPressedThisFrame)
             {
-                _spawnType = (UnitType)(((int)_spawnType + 1) % 4);
+                _spawnType = (UnitType)(((int)_spawnType + 1) % 5);
                 _noticeUntil = Time.unscaledTime + 2f;
             }
             if (keyboard.f6Key.wasPressedThisFrame) Spawn(_runner.LocalPlayer, 1f);

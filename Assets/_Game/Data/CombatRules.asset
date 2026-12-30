@@ -102,6 +102,28 @@ MonoBehaviour:
       VsCavalry: 1
       TrainSeconds: 15
       BuildingDamage: 0.7
+    - SquadSize: 2
+      Cost: 75
+      Health: 60
+      Damage: 0
+      HitChance: 0.7
+      AttackSeconds: 1.2
+      Reach: 1.3
+      EngageRadius: 0
+      Range: 0
+      ArrowDamage: 0
+      ArrowHitChance: 0.5
+      VolleySeconds: 2.5
+      ArrowDamageTaken: 1
+      SquadSpeed: 4
+      SoldierSpeed: 5.5
+      ChargeBonus: 1
+      VsSpearmen: 1
+      VsSwordsmen: 1
+      VsArchers: 1
+      VsCavalry: 1
+      TrainSeconds: 10
+      BuildingDamage: 0
     FlankDamage: 1.35
     RearDamage: 1.7
     ArrowSpeed: 25

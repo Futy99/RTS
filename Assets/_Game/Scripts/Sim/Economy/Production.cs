@@ -20,11 +20,11 @@ namespace RTS.Sim
 
         public bool TryRecruit(RecruitCommand command)
         {
-            if (_state.Winner >= 0 || command.Type > UnitType.Cavalry) return false;
+            if (_state.Winner >= 0 || command.Type > UnitType.Builders) return false;
             if (command.Building < 0 || command.Building >= _state.Buildings.Count) return false;
             var building = _state.Buildings[command.Building];
             var cost = _rules[command.Type].Cost;
-            if (!building.Owner.Equals(command.Player) || building.Type != BuildingType.Barracks ||
+            if (!building.Owner.Equals(command.Player) || building.Type != TrainedAt(command.Type) ||
                 building.Health <= 0f || building.BuildTicksLeft > 0 ||
                 building.Queue.Count >= _rules.Economy.MaxQueue || _state.Supply[command.Player.Value] < cost)
                 return false;
@@ -61,6 +61,9 @@ namespace RTS.Sim
                 ready.Add(new SpawnSquadCommand(building.Owner, exit, toward, _rules[type].SquadSize, type));
             }
         }
+
+        public static BuildingType TrainedAt(UnitType type) =>
+            type == UnitType.Builders ? BuildingType.Main : BuildingType.Barracks;
 
         int TrainTicks(UnitType type) => Math.Max(1, (int)(_rules[type].TrainSeconds * Simulation.TicksPerSecond));
     }

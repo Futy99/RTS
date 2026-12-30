@@ -8,17 +8,17 @@ namespace RTS.Client
 {
     /// <summary>
     /// Supply, building and recruiting. Q places a barracks (left click places, right click or Esc cancels);
-    /// R, T, Y, U recruit at the barracks with the shortest queue. The buttons do the same.
+    /// R, T, Y, U recruit at the barracks with the shortest queue and O recruits builders at the main building. The buttons do the same.
     /// </summary>
     public sealed class CommandPanel : MonoBehaviour
     {
         const float Width = 230f;
         const float Row = 28f;
         const float Margin = 10f;
-        const int Buttons = 5;
+        const int Buttons = 6;
 
-        static readonly string[] Names = { "Spearmen", "Swordsmen", "Archers", "Cavalry" };
-        static readonly string[] Keys = { "R", "T", "Y", "U" };
+        static readonly string[] Names = { "Spearmen", "Swordsmen", "Archers", "Cavalry", "Builders" };
+        static readonly string[] Keys = { "R", "T", "Y", "U", "O" };
 
         [SerializeField] BuildingView _buildings;
 
@@ -53,6 +53,7 @@ namespace RTS.Client
                 if (keyboard.tKey.wasPressedThisFrame) Recruit(UnitType.Swordsmen, issue);
                 if (keyboard.yKey.wasPressedThisFrame) Recruit(UnitType.Archers, issue);
                 if (keyboard.uKey.wasPressedThisFrame) Recruit(UnitType.Cavalry, issue);
+                if (keyboard.oKey.wasPressedThisFrame) Recruit(UnitType.Builders, issue);
             }
             if (clicked && button == 0) _placing = !_placing;
             else if (clicked && button > 0) Recruit((UnitType)(button - 1), issue);
@@ -97,14 +98,14 @@ namespace RTS.Client
             return -1;
         }
 
-        int FreeBarracks()
+        int FreeTrainer(UnitType unit)
         {
             var best = -1;
             var shortest = int.MaxValue;
             for (var i = 0; i < _world.BuildingCount; i++)
             {
                 var building = _world.Building(i);
-                if (!building.Owner.Equals(_player) || building.Type != BuildingType.Barracks ||
+                if (!building.Owner.Equals(_player) || building.Type != TrainedAt(unit) ||
                     building.Health <= 0f || !building.Built || building.Queued >= shortest) continue;
                 best = i;
                 shortest = building.Queued;
@@ -112,17 +113,19 @@ namespace RTS.Client
             return best;
         }
 
+        static BuildingType TrainedAt(UnitType type) =>
+            type == UnitType.Builders ? BuildingType.Main : BuildingType.Barracks;
+
         void Recruit(UnitType type, Action<Command> issue)
         {
-            var barracks = FreeBarracks();
-            if (barracks >= 0) issue(new RecruitCommand(_player, barracks, type));
+            var trainer = FreeTrainer(type);
+            if (trainer >= 0) issue(new RecruitCommand(_player, trainer, type));
         }
 
         void OnGUI()
         {
             if (_world == null) return;
             var supply = _world.Supply(_player);
-            var barracks = FreeBarracks();
 
             var top = ButtonRect(0).y - Row;
             GUI.Label(new Rect(ButtonRect(0).x, top, Width, 20f), $"Supply {(int)supply}");
@@ -132,8 +135,9 @@ namespace RTS.Client
             for (var type = 0; type < Names.Length; type++)
             {
                 var unit = _rules.Units[type];
-                GUI.enabled = barracks >= 0 && supply >= unit.Cost &&
-                    _world.Building(barracks).Queued < _rules.Economy.MaxQueue;
+                var trainer = FreeTrainer((UnitType)type);
+                GUI.enabled = trainer >= 0 && supply >= unit.Cost &&
+                    _world.Building(trainer).Queued < _rules.Economy.MaxQueue;
                 GUI.Box(ButtonRect(type + 1), $"{Keys[type]}  {Names[type]} ({unit.Cost})");
             }
             GUI.enabled = true;

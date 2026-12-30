@@ -85,11 +85,11 @@ namespace RTS.AI
 
         UnitType CounterToEnemy(IWorldView world)
         {
-            Span<int> alive = stackalloc int[4];
+            Span<int> alive = stackalloc int[5];
             for (var s = 0; s < world.SquadCount; s++)
             {
                 var squad = world.Squad(s);
-                if (!squad.Owner.Equals(_player)) alive[(int)squad.Type] += squad.Alive;
+                if (!squad.Owner.Equals(_player) && squad.Type != UnitType.Builders) alive[(int)squad.Type] += squad.Alive;
             }
             var most = 0;
             for (var type = 1; type < alive.Length; type++)
@@ -109,7 +109,7 @@ namespace RTS.AI
             for (var s = 0; s < world.SquadCount; s++)
             {
                 var squad = world.Squad(s);
-                if (squad.Alive == 0) continue;
+                if (squad.Alive == 0 || squad.Type == UnitType.Builders) continue;
                 if (squad.Owner.Equals(_player)) mine++;
                 else if (Vector2.Distance(squad.Position, home) <= ThreatMetres) threatened = true;
             }
@@ -121,7 +121,8 @@ namespace RTS.AI
             for (var s = 0; s < world.SquadCount; s++)
             {
                 var squad = world.Squad(s);
-                if (!squad.Owner.Equals(_player) || squad.Alive == 0 || squad.Fighting) continue;
+                if (!squad.Owner.Equals(_player) || squad.Alive == 0 || squad.Fighting ||
+                    squad.Type == UnitType.Builders) continue;
 
                 var reach = threatened ? float.MaxValue : EngageMetres;
                 var enemy = BestEnemy(world, squad, reach, threatened ? home : squad.Position);

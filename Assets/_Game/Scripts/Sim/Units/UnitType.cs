@@ -6,6 +6,7 @@ namespace RTS.Sim
         Swordsmen,
         Archers,
         Cavalry,
+        Builders,
     }
 
     /// <summary>How a squad behaves when it has no order.</summary>

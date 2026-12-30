@@ -21,6 +21,8 @@ namespace RTS.Sim
                     rules[UnitType.Spearmen].SquadSize, UnitType.Spearmen);
                 yield return new SpawnSquadCommand(player, new Vector2(-north * 6f, north * (BaseDistance - 10f)), facing,
                     rules[UnitType.Swordsmen].SquadSize, UnitType.Swordsmen);
+                yield return new SpawnSquadCommand(player, new Vector2(north * 13f, north * BaseDistance), facing,
+                    rules[UnitType.Builders].SquadSize, UnitType.Builders);
             }
         }
     }

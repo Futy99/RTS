@@ -6,7 +6,7 @@ namespace RTS.Client
     /// <summary>Squad and building labels, the selected squads, the controls and the result of the match.</summary>
     public sealed class BattleHud : MonoBehaviour
     {
-        static readonly string[] Names = { "Spearmen", "Swordsmen", "Archers", "Cavalry" };
+        static readonly string[] Names = { "Spearmen", "Swordsmen", "Archers", "Cavalry", "Builders" };
         static readonly string[] Formations = { "line", "loose", "wedge", "square", "shield wall", "spear wall" };
 
         IWorldView _world;

@@ -213,7 +213,7 @@ namespace RTS.Sim
 
         bool TrySpawn(SpawnSquadCommand command)
         {
-            if (command.Count < 1 || command.Count > MaxSquadSize || command.Type > UnitType.Cavalry) return false;
+            if (command.Count < 1 || command.Count > MaxSquadSize || command.Type > UnitType.Builders) return false;
             if (!IsFinite(command.Position) || !IsFinite(command.Facing)) return false;
 
             var facing = command.Facing.LengthSquared() > 0.0001f ? Vector2.Normalize(command.Facing) : Vector2.UnitY;
@@ -279,7 +279,7 @@ namespace RTS.Sim
         bool TryAttack(AttackSquadCommand command)
         {
             var squad = OwnedSquad(command.Squad, command.Player);
-            if (squad == null || command.Target.Value < 0 || command.Target.Value >= _state.Squads.Count) return false;
+            if (squad == null || squad.Type == UnitType.Builders || command.Target.Value < 0 || command.Target.Value >= _state.Squads.Count) return false;
             var target = _state.Squads[command.Target.Value];
             if (target.Alive == 0 || target.Owner.Equals(command.Player)) return false;
 
@@ -294,7 +294,7 @@ namespace RTS.Sim
         bool TryRaze(AttackBuildingCommand command)
         {
             var squad = OwnedSquad(command.Squad, command.Player);
-            if (squad == null || command.Building < 0 || command.Building >= _state.Buildings.Count) return false;
+            if (squad == null || squad.Type == UnitType.Builders || command.Building < 0 || command.Building >= _state.Buildings.Count) return false;
             var building = _state.Buildings[command.Building];
             if (building.Health <= 0f || building.Owner.Equals(command.Player)) return false;
 

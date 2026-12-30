@@ -25,6 +25,12 @@ namespace RTS.Sim
                 SquadSize = 12, Cost = 150f, Health = 200f, Damage = 18f, Reach = 1.4f, ArrowDamageTaken = 0.8f,
                 SquadSpeed = 7.5f, SoldierSpeed = 9.5f, ChargeBonus = 3f, VsArchers = 1.8f, VsSwordsmen = 1.8f, BuildingDamage = 0.7f,
             },
+            // Builders: they construct, and never fight.
+            new UnitDefinition
+            {
+                SquadSize = 2, Cost = 75f, Health = 60f, Damage = 0f, EngageRadius = 0f, TrainSeconds = 10f,
+                BuildingDamage = 0f,
+            },
         };
 
         public float FlankDamage = 1.35f;

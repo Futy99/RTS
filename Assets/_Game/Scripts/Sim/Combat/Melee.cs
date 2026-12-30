@@ -34,7 +34,8 @@ namespace RTS.Sim
                 _state.Cooldown[i] -= seconds;
                 var squad = _state.Squads[_state.SquadOf[i]];
                 // A squad marching on an order only fights what stands in its way.
-                if (squad.Order == SquadOrder.Move && squad.Moving && !squad.Blocked)
+                if (squad.Type == UnitType.Builders ||
+                    squad.Order == SquadOrder.Move && squad.Moving && !squad.Blocked)
                 {
                     _state.Target[i] = -1;
                     continue;
