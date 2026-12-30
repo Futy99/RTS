@@ -26,7 +26,7 @@ MonoBehaviour:
       ArrowDamage: 0
       ArrowHitChance: 0.5
       VolleySeconds: 2.5
-      ArrowDamageTaken: 1
+      ArrowDamageTaken: 1.3
       SquadSpeed: 4
       SoldierSpeed: 5.5
       ChargeBonus: 1
@@ -63,9 +63,9 @@ MonoBehaviour:
       Reach: 1.1
       EngageRadius: 1.8
       Range: 30
-      ArrowDamage: 12
-      ArrowHitChance: 0.5
-      VolleySeconds: 2.5
+      ArrowDamage: 28
+      ArrowHitChance: 0.6
+      VolleySeconds: 2
       ArrowDamageTaken: 1
       SquadSpeed: 4.2
       SoldierSpeed: 5.7
@@ -75,9 +75,9 @@ MonoBehaviour:
       VsArchers: 1
       VsCavalry: 1
     - SquadSize: 12
-      Cost: 160
-      Health: 150
-      Damage: 14
+      Cost: 150
+      Health: 200
+      Damage: 18
       HitChance: 0.7
       AttackSeconds: 1.2
       Reach: 1.4
@@ -91,7 +91,7 @@ MonoBehaviour:
       SoldierSpeed: 9.5
       ChargeBonus: 3
       VsSpearmen: 1
-      VsSwordsmen: 1.5
+      VsSwordsmen: 1.8
       VsArchers: 1.8
       VsCavalry: 1
     FlankDamage: 1.35

@@ -46,7 +46,7 @@ namespace RTS.Sim
                     squad.PostFacing = squad.Facing;
                     squad.Stop();
                 }
-                if ((tick + s) % ThinkTicks == 0) Think(squad);
+                if (tick % ThinkTicks == 0) Think(squad);
             }
         }
 
