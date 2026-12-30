@@ -9,19 +9,18 @@ user decides something, and before a context reset. History belongs in git and t
 |---|---|
 | 0 Foundation | Done |
 | 1 Movement and rendering | Done; the user tried it and said everything seems OK |
-| 2 Combat (fun gate) | **Built. The playtest gate is still open.** |
+| 2 Combat (fun gate) | Done; the user accepted it "for now" and said to go on (2026-12-30) |
 | 3–6 | Not started |
 
 - Branch: `phase-2-combat` (contains Phases 0 and 1). `main` is still the initial commit; nothing merged.
 - 76 EditMode tests pass, including mirror matches and counters. Performance is in `performance.md`.
-- The user hasn't tried the order preview or the combat yet.
+- New combat controls checked with simulated input in Play Mode (all passed).
 - Playtest build: `Builds/RTS-playtest.zip` (not in git; rebuild after changes).
 - No independent code review of Phase 2 yet (self-review only).
 
 ## Next step
 
-The fun gate: the user and two others play 100 vs 100. Iterate on what they say (numbers are in
-`Assets/_Game/Data/CombatRules.asset`). Don't plan Phase 3 until it passes.
+Phase 3 (MVP skirmish, spec §8) on branch `phase-3-skirmish`. Combat tuning feedback can still arrive.
 
 ## Decisions
 
