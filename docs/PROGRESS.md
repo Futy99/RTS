@@ -29,7 +29,7 @@ the user's approval**. No feature code until then. After approval: write the ste
 
 ## Decisions
 
-
+- 2026-12-30: Phase 4 in three slices; slice 1 in two steps (building, then trade). Wagons are their own entity.
 - 2026-12-30: build the basic systems first, then improve unit behaviour and feel one item at a time (`BACKLOG.md`).
 - Architecture proposal approved. Its working assumptions (M1, M3–M5) apply as tunable values.
 - M3: friendly squads pass through each other slowly; enemy squads block.
