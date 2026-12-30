@@ -53,7 +53,12 @@ namespace RTS.Client
             List<PlannedMove> moves)
         {
             moves.Clear();
-            var count = squads.Count;
+            var count = 0;
+            _sorted.Clear();
+            for (var i = 0; i < squads.Count; i++)
+                if (world.Squad(squads[i].Value).Alive > 0)
+                    _sorted.Add(squads[i]);
+            count = _sorted.Count;
             if (count == 0) return;
 
             Vector2? ordered = null;
@@ -61,18 +66,16 @@ namespace RTS.Client
                 ordered = Vector2.Normalize(toward.Value - target);
 
             var centre = Vector2.Zero;
-            foreach (var id in squads) centre += world.Squad(id.Value).Position;
+            foreach (var id in _sorted) centre += world.Squad(id.Value).Position;
             centre /= count;
 
             var travel = target - centre;
             var facing = ordered ?? (travel.LengthSquared() > 0.25f
                 ? Vector2.Normalize(travel)
-                : world.Squad(squads[0].Value).Facing);
+                : world.Squad(_sorted[0].Value).Facing);
 
             // Keep the squads' current left-to-right order so their paths don't cross.
             var right = new Vector2(facing.Y, -facing.X);
-            _sorted.Clear();
-            for (var i = 0; i < count; i++) _sorted.Add(squads[i]);
             _sorted.Sort((a, b) => Vector2.Dot(world.Squad(a.Value).Position, right)
                 .CompareTo(Vector2.Dot(world.Squad(b.Value).Position, right)));
 
@@ -80,7 +83,7 @@ namespace RTS.Client
             foreach (var id in _sorted)
             {
                 var squad = world.Squad(id.Value);
-                _widths.Add(Formation.Width(squad.Formation, squad.SoldierCount, MovementSettings.Spacing));
+                _widths.Add(Formation.Width(squad.Formation, squad.Alive, MovementSettings.Spacing));
             }
             OrderLayout.Destinations(target, facing, _widths, _destinations);
 
@@ -108,16 +111,17 @@ namespace RTS.Client
                 else
                 {
                     SquadRoute.Find(_pathfinder, squad.Position, move.Destination, squad.Formation,
-                        squad.SoldierCount, _path);
+                        squad.Alive, _path);
                     position = _path.Count > 0 ? _path[_path.Count - 1] : squad.Position;
                     facing = SquadRoute.FacingAfter(squad.Position, _path, squad.Facing);
                 }
 
-                var columns = SquadRoute.Columns(_grid.Clearance(position), squad.Formation);
+                SquadRoute.Layout(_grid, position, facing, squad.Formation, squad.Alive, true, out var columns,
+                    out var centre);
                 var front = 0f;
-                for (var i = 0; i < squad.SoldierCount; i++)
+                for (var i = 0; i < squad.Alive; i++)
                 {
-                    var slot = SquadRoute.Slot(position, facing, squad.Formation, i, squad.SoldierCount, columns);
+                    var slot = SquadRoute.Slot(centre, facing, squad.Formation, i, squad.Alive, columns);
                     var ghost = _grid.NearestWalkable(slot);
                     ghosts.Add(ghost);
                     front = System.Math.Max(front, Vector2.Dot(ghost - position, facing));

@@ -9,9 +9,13 @@ namespace RTS.Tests
         static readonly PlayerId Blue = new PlayerId(0);
         static readonly PlayerId Red = new PlayerId(1);
 
-        static Simulation Spawn(MapDefinition map, uint seed, params (PlayerId owner, float x, float y)[] squads)
+        static Simulation Spawn(MapDefinition map, uint seed, params (PlayerId owner, float x, float y)[] squads) =>
+            Spawn(map, seed, null, squads);
+
+        static Simulation Spawn(MapDefinition map, uint seed, CombatRules rules,
+            params (PlayerId owner, float x, float y)[] squads)
         {
-            var sim = new Simulation(seed, map);
+            var sim = new Simulation(seed, map, rules);
             foreach (var (owner, x, y) in squads)
                 sim.Enqueue(new SpawnSquadCommand(owner, new Vector2(x, y), new Vector2(x < 0 ? 1 : -1, 0), 20));
             sim.Step();
@@ -86,7 +90,7 @@ namespace RTS.Tests
         [Test]
         public void EnemySquads_Block()
         {
-            var sim = Spawn(MapDefinition.Open(64, 64), 1, (Blue, -10, 0), (Red, 10, 0));
+            var sim = Spawn(MapDefinition.Open(64, 64), 1, Battle.Harmless(), (Blue, -10, 0), (Red, 10, 0));
             sim.Enqueue(new MoveSquadCommand(Blue, new SquadId(0), new Vector2(10, 0)));
             sim.Enqueue(new MoveSquadCommand(Red, new SquadId(1), new Vector2(-10, 0)));
             for (var i = 0; i < 400; i++) sim.Step();

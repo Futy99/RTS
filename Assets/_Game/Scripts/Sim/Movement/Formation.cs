@@ -9,13 +9,18 @@ namespace RTS.Sim
         Loose,
         Wedge,
         Square,
+        ShieldWall,
+        SpearWall,
     }
 
     /// <summary>Formation shapes. Slots are local: x to the right, y forward, centred on the squad.</summary>
     public static class Formation
     {
         public static float Spacing(FormationType type, float spacing) =>
-            type == FormationType.Loose ? spacing * 2f : spacing;
+            type == FormationType.Loose ? spacing * 2f : IsWall(type) ? spacing * 0.75f : spacing;
+
+        public static bool IsWall(FormationType type) =>
+            type == FormationType.ShieldWall || type == FormationType.SpearWall;
 
         public static int PreferredColumns(FormationType type, int count)
         {
@@ -23,6 +28,9 @@ namespace RTS.Sim
             {
                 case FormationType.Square:
                     return (int)Math.Ceiling(Math.Sqrt(count));
+                case FormationType.ShieldWall:
+                case FormationType.SpearWall:
+                    return (int)Math.Ceiling(count * 0.5f);
                 case FormationType.Wedge:
                     return 2 * (int)Math.Ceiling(Math.Sqrt(count)) - 1;
                 default:

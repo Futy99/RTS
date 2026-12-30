@@ -6,7 +6,7 @@ namespace RTS.Sim
     /// <summary>Buckets soldiers into 2 m cells so neighbour checks don't compare everyone with everyone.</summary>
     internal sealed class SpatialHash
     {
-        const float CellSize = 2f;
+        public const float CellSize = 2f;
 
         readonly int _width;
         readonly int _height;
@@ -20,12 +20,13 @@ namespace RTS.Sim
             _head = new int[_width * _height];
         }
 
-        public void Rebuild(Vector2[] positions, int count)
+        public void Rebuild(Vector2[] positions, float[] health, int count)
         {
             if (count > _next.Length) _next = new int[count * 2];
             Array.Fill(_head, -1);
             for (var i = count - 1; i >= 0; i--)
             {
+                if (health[i] <= 0f) continue;
                 CellOf(positions[i], out var x, out var y);
                 _next[i] = _head[y * _width + x];
                 _head[y * _width + x] = i;

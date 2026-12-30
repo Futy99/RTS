@@ -1,0 +1,150 @@
+using System.Numerics;
+
+namespace RTS.Sim
+{
+    /// <summary>
+    /// Decides where a squad goes by itself: after its attack target, after enemies its stance lets it chase, or
+    /// back to its post.
+    /// </summary>
+    internal sealed class Engagement
+    {
+        const int ThinkTicks = 10;
+
+        readonly SimState _state;
+        readonly CombatRules _rules;
+        readonly NavGrid _grid;
+        readonly Pathfinder _pathfinder;
+
+        public Engagement(SimState state, CombatRules rules, NavGrid grid, Pathfinder pathfinder)
+        {
+            _state = state;
+            _rules = rules;
+            _grid = grid;
+            _pathfinder = pathfinder;
+        }
+
+        public float Leash(SquadData squad) =>
+            squad.Stance == Stance.Aggressive ? _rules.AggressiveLeash : _rules.DefendLeash;
+
+        public void Step(int tick)
+        {
+            for (var s = 0; s < _state.Squads.Count; s++)
+            {
+                var squad = _state.Squads[s];
+                if (squad.Alive == 0) continue;
+                if (squad.Order == SquadOrder.Move)
+                {
+                    if (squad.Moving) continue;
+                    squad.Order = SquadOrder.None;
+                    squad.PostFacing = squad.Facing;
+                }
+                if (squad.Order == SquadOrder.Attack && _state.Squads[squad.TargetSquad].Alive == 0)
+                {
+                    squad.Order = SquadOrder.None;
+                    squad.TargetSquad = -1;
+                    squad.Post = squad.Position;
+                    squad.PostFacing = squad.Facing;
+                    squad.Stop();
+                }
+                if ((tick + s) % ThinkTicks == 0) Think(squad);
+            }
+        }
+
+        public void Think(SquadData squad)
+        {
+            if (squad.Order == SquadOrder.Attack)
+            {
+                Pursue(squad, _state.Squads[squad.TargetSquad], float.PositiveInfinity);
+                return;
+            }
+
+            if (squad.Stance == Stance.Hold)
+            {
+                squad.TargetSquad = -1;
+                if (squad.Auto) squad.Stop();
+                return;
+            }
+
+            var sight = squad.Stance == Stance.Aggressive ? _rules.AggressiveSight : _rules.DefendSight;
+            var enemy = NearestEnemy(squad, sight);
+            squad.TargetSquad = enemy;
+            if (enemy >= 0)
+            {
+                squad.Auto = true;
+                Pursue(squad, _state.Squads[enemy], Leash(squad));
+            }
+            else if (squad.Contacts == 0 && !squad.Moving && Vector2.DistanceSquared(squad.Position, squad.Post) > 0.25f)
+            {
+                squad.Auto = false;
+                GoTo(squad, squad.Post);
+                squad.ArrivalFacing = squad.PostFacing;
+                squad.HasArrivalFacing = true;
+            }
+            else if (squad.Auto)
+            {
+                squad.Auto = false;
+                squad.Stop();
+            }
+        }
+
+        // The enemy squad nearest to us among those within sight of the post.
+        int NearestEnemy(SquadData squad, float sight)
+        {
+            var best = -1;
+            var bestDistance = float.MaxValue;
+            for (var s = 0; s < _state.Squads.Count; s++)
+            {
+                var other = _state.Squads[s];
+                if (other.Alive == 0 || other.Owner.Equals(squad.Owner)) continue;
+                if (Vector2.DistanceSquared(squad.Post, other.Position) > sight * sight) continue;
+                var distance = Vector2.DistanceSquared(squad.Position, other.Position);
+                if (distance >= bestDistance) continue;
+                best = s;
+                bestDistance = distance;
+            }
+            return best;
+        }
+
+        void Pursue(SquadData squad, SquadData enemy, float leash)
+        {
+            var range = _rules[squad.Type].Range;
+            var offset = enemy.Position - squad.Position;
+            var distance = offset.Length();
+            var close = range > 0f ? distance <= range * 0.85f : squad.Contacts * 5 >= squad.Alive;
+            var goal = enemy.Position;
+            var fromPost = goal - squad.Post;
+            if (fromPost.Length() > leash) goal = squad.Post + Vector2.Normalize(fromPost) * leash;
+
+            if (close || Vector2.DistanceSquared(goal, squad.Position) < 1f)
+            {
+                squad.Stop();
+                // A squad already fighting can't wheel round, so flanking it stays worthwhile.
+                if (squad.Contacts == 0 && distance > 0.1f) squad.Facing = offset / distance;
+                return;
+            }
+            GoTo(squad, goal);
+            squad.HasArrivalFacing = false;
+        }
+
+        void GoTo(SquadData squad, Vector2 goal)
+        {
+            if (!squad.Moving)
+            {
+                squad.TrailCount = 0;
+                squad.Trail[squad.TrailCount++] = squad.Position;
+            }
+            var width = Formation.Width(squad.Formation, squad.Alive, MovementSettings.Spacing);
+            squad.PathIndex = 0;
+            // Most pursuits are across open ground and need no search.
+            if (_grid.LineOfSight(squad.Position, goal, System.Math.Min(width * 0.5f, 2f)))
+            {
+                squad.Path.Clear();
+                squad.Path.Add(goal);
+            }
+            else
+            {
+                SquadRoute.Find(_pathfinder, squad.Position, goal, squad.Formation, squad.Alive, squad.Path);
+            }
+        }
+    }
+}

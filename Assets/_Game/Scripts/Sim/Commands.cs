@@ -15,12 +15,15 @@ namespace RTS.Sim
         public Vector2 Position { get; }
         public Vector2 Facing { get; }
         public int Count { get; }
+        public UnitType Type { get; }
 
-        public SpawnSquadCommand(PlayerId player, Vector2 position, Vector2 facing, int count) : base(player)
+        public SpawnSquadCommand(PlayerId player, Vector2 position, Vector2 facing, int count,
+            UnitType type = UnitType.Spearmen) : base(player)
         {
             Position = position;
             Facing = facing;
             Count = count;
+            Type = type;
         }
     }
 
@@ -49,6 +52,31 @@ namespace RTS.Sim
         {
             Squad = squad;
             Formation = formation;
+        }
+    }
+
+    /// <summary>Follow and fight one enemy squad until it is gone.</summary>
+    public sealed class AttackSquadCommand : Command
+    {
+        public SquadId Squad { get; }
+        public SquadId Target { get; }
+
+        public AttackSquadCommand(PlayerId player, SquadId squad, SquadId target) : base(player)
+        {
+            Squad = squad;
+            Target = target;
+        }
+    }
+
+    public sealed class SetStanceCommand : Command
+    {
+        public SquadId Squad { get; }
+        public Stance Stance { get; }
+
+        public SetStanceCommand(PlayerId player, SquadId squad, Stance stance) : base(player)
+        {
+            Squad = squad;
+            Stance = stance;
         }
     }
 }

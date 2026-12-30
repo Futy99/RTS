@@ -4,11 +4,20 @@ using System.Numerics;
 
 namespace RTS.Sim
 {
+    internal enum SquadOrder : byte
+    {
+        None,
+        Move,
+        Attack,
+    }
+
     internal sealed class SquadData
     {
         public const int TrailLength = 64;
 
         public PlayerId Owner;
+        public UnitType Type;
+        public Stance Stance;
         public Vector2 Position;
         public Vector2 Facing;
         public Vector2 Destination;
@@ -16,24 +25,61 @@ namespace RTS.Sim
         public bool HasArrivalFacing;
         public FormationType Formation;
         public int FirstSoldier;
-        public int SoldierCount;
-        public int MaxColumns = int.MaxValue;
+        public int SoldierCount; // rows, dead included
+        public int Alive;
         public readonly List<Vector2> Path = new List<Vector2>();
         public int PathIndex;
+
+        public SquadOrder Order;
+        public int TargetSquad = -1;
+        /// <summary>Where the squad was last told to be; stances are measured from here.</summary>
+        public Vector2 Post;
+        public Vector2 PostFacing;
+        /// <summary>Moving by its own choice after an enemy.</summary>
+        public bool Auto;
+
+        public bool Blocked;
+        public bool Advanced;
+        public int Contacts; // soldiers with an enemy in reach
+        public float Run; // metres covered without stopping
+        public int ChargeTicks;
 
         /// <summary>Recent anchor positions, about 1 m apart, for soldiers that lost sight of their slot.</summary>
         public readonly Vector2[] Trail = new Vector2[TrailLength];
         public int TrailCount;
 
         public bool Moving => PathIndex < Path.Count;
+
+        public void Stop()
+        {
+            Path.Clear();
+            PathIndex = 0;
+        }
+    }
+
+    internal struct ArrowData
+    {
+        public int Victim;
+        public int ImpactTick;
+        public float Damage;
+        public Vector2 From;
     }
 
     internal sealed class SimState
     {
         public readonly List<SquadData> Squads = new List<SquadData>();
+        public readonly List<ArrowData> Arrows = new List<ArrowData>();
+        public readonly List<(int victim, float amount)> Damage = new List<(int, float)>();
+        public readonly List<SimEvent> Events = new List<SimEvent>();
+
+        // One row per soldier ever spawned; a soldier with no health is dead.
         public Vector2[] Positions = new Vector2[256];
         public Vector2[] Slots = new Vector2[256]; // world-space slot of each soldier
         public int[] SquadOf = new int[256];
+        public float[] Health = new float[256];
+        public int[] Rank = new int[256]; // place in the formation, 0 to Alive-1
+        public float[] Cooldown = new float[256];
+        public int[] Target = new int[256]; // melee target, or -1
         public int SoldierCount;
 
         public void Reserve(int soldiers)
@@ -43,6 +89,10 @@ namespace RTS.Sim
             Array.Resize(ref Positions, size);
             Array.Resize(ref Slots, size);
             Array.Resize(ref SquadOf, size);
+            Array.Resize(ref Health, size);
+            Array.Resize(ref Rank, size);
+            Array.Resize(ref Cooldown, size);
+            Array.Resize(ref Target, size);
         }
     }
 }

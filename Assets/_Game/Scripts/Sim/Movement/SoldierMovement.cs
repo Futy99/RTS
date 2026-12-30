@@ -12,32 +12,34 @@ namespace RTS.Sim
         readonly SimState _state;
         readonly NavGrid _grid;
         readonly SpatialHash _hash;
+        readonly CombatRules _rules;
         Vector2[] _next = new Vector2[256];
 
-        public SoldierMovement(SimState state, NavGrid grid, SpatialHash hash)
+        public SoldierMovement(SimState state, CombatRules rules, NavGrid grid, SpatialHash hash)
         {
             _state = state;
             _grid = grid;
             _hash = hash;
+            _rules = rules;
         }
 
         public void Step(float seconds)
         {
             if (_next.Length < _state.SoldierCount) _next = new Vector2[_state.Positions.Length];
-            var maxStep = MovementSettings.SoldierSpeed * seconds;
             // New positions go to a second buffer so the result doesn't depend on soldier order.
             for (var i = 0; i < _state.SoldierCount; i++)
-                _next[i] = Move(i, maxStep);
+                _next[i] = _state.Health[i] > 0f ? Move(i, seconds) : _state.Positions[i];
             Array.Copy(_next, _state.Positions, _state.SoldierCount);
         }
 
-        Vector2 Move(int i, float maxStep)
+        Vector2 Move(int i, float seconds)
         {
             var squadIndex = _state.SquadOf[i];
             var squad = _state.Squads[squadIndex];
             var position = _state.Positions[i];
 
-            var offset = Target(squad, position, _state.Slots[i]) - position;
+            var maxStep = _rules[squad.Type].SoldierSpeed * seconds;
+            var offset = Target(squad, position, Goal(i, squad)) - position;
             var distance = offset.Length();
             var step = distance <= maxStep ? offset : offset * (maxStep / distance);
 
@@ -47,7 +49,7 @@ namespace RTS.Sim
             for (var x = cx - 1; x <= cx + 1; x++)
             for (var j = _hash.First(x, y); j >= 0; j = _hash.Next(j))
             {
-                if (j == i) continue;
+                if (j == i || _state.Health[j] <= 0f) continue;
                 var sameSquad = _state.SquadOf[j] == squadIndex;
                 if (!sameSquad && _state.Squads[_state.SquadOf[j]].Owner.Equals(squad.Owner)) continue;
 
@@ -63,6 +65,26 @@ namespace RTS.Sim
             var next = position + step + push;
             if (TouchesEnemy(squad, position, next)) next = position + push;
             return Slide(position, next);
+        }
+
+        // The slot, or a spot in reach of the melee target if that isn't too far from the slot.
+        Vector2 Goal(int i, SquadData squad)
+        {
+            var slot = _state.Slots[i];
+            var target = _state.Target[i];
+            if (target < 0) return slot;
+
+            var unit = _rules[squad.Type];
+            var enemy = _state.Positions[target];
+            var leash = squad.Stance == Stance.Hold && squad.Order == SquadOrder.None
+                ? _rules.HoldSoldierLeash
+                : _rules.SoldierLeash;
+            if (Vector2.Distance(enemy, slot) > leash + unit.Reach) return slot;
+
+            var away = _state.Positions[i] - enemy;
+            var distance = away.Length();
+            var stand = unit.Reach * 0.85f;
+            return distance > stand ? enemy + away * (stand / distance) : _state.Positions[i];
         }
 
         // Where to head: the slot, or the newest point of the squad's trail still in sight.
@@ -88,6 +110,7 @@ namespace RTS.Sim
             for (var j = _hash.First(x, y); j >= 0; j = _hash.Next(j))
             {
                 if (_state.Squads[_state.SquadOf[j]].Owner.Equals(squad.Owner)) continue;
+                if (_state.Health[j] <= 0f) continue;
                 var enemy = _state.Positions[j];
                 var after = Vector2.DistanceSquared(to, enemy);
                 if (after < contact * contact && after < Vector2.DistanceSquared(from, enemy)) return true;

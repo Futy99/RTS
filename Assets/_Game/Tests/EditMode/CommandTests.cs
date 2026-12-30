@@ -10,9 +10,11 @@ namespace RTS.Tests
     {
         static readonly Command[] Samples =
         {
-            new SpawnSquadCommand(new PlayerId(3), new Vector2(1.5f, -2), Vector2.UnitX, 40),
+            new SpawnSquadCommand(new PlayerId(3), new Vector2(1.5f, -2), Vector2.UnitX, 40, UnitType.Cavalry),
             new MoveSquadCommand(new PlayerId(1), new SquadId(7), new Vector2(-4, 9.25f), Vector2.UnitX),
             new SetFormationCommand(new PlayerId(2), new SquadId(3), FormationType.Wedge),
+            new AttackSquadCommand(new PlayerId(1), new SquadId(4), new SquadId(9)),
+            new SetStanceCommand(new PlayerId(0), new SquadId(2), Stance.Hold),
         };
 
         [Test]
