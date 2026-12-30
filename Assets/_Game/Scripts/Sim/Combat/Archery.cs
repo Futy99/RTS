@@ -25,12 +25,14 @@ namespace RTS.Sim
                 var unit = _rules[squad.Type];
                 if (unit.Range <= 0f || squad.Alive == 0 || squad.Moving) continue;
                 var target = TargetOf(squad, unit.Range);
-                if (target == null) continue;
+                var building = target == null ? BuildingInRange(squad, unit.Range) : null;
+                if (target == null && building == null) continue;
 
                 for (var i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount; i++)
                 {
                     if (_state.Health[i] <= 0f || _state.Target[i] >= 0 || _state.Cooldown[i] > 0f) continue;
-                    Shoot(tick, i, unit, target);
+                    if (target != null) Shoot(tick, i, unit, target);
+                    else ShootAt(tick, i, unit, building);
                 }
             }
         }
@@ -83,6 +85,38 @@ namespace RTS.Sim
             });
         }
 
+        BuildingData BuildingInRange(SquadData squad, float range)
+        {
+            if (squad.Order == SquadOrder.Raze)
+            {
+                var ordered = _state.Buildings[squad.TargetBuilding];
+                if (ordered.Health > 0f && Vector2.Distance(squad.Position, ordered.Closest(squad.Position)) <= range)
+                    return ordered;
+            }
+            foreach (var other in _state.Buildings)
+                if (other.Health > 0f && !other.Owner.Equals(squad.Owner) &&
+                    Vector2.Distance(squad.Position, other.Closest(squad.Position)) <= range)
+                    return other;
+            return null;
+        }
+
+        void ShootAt(int tick, int shooter, UnitDefinition unit, BuildingData building)
+        {
+            _state.Cooldown[shooter] = unit.VolleySeconds;
+            var from = _state.Positions[shooter];
+            var to = building.Closest(from);
+            var seconds = Vector2.Distance(from, to) / _rules.ArrowSpeed;
+            _state.Events.Add(new SimEvent(SimEventType.Arrow, shooter, from, to, seconds));
+            _state.Arrows.Add(new ArrowData
+            {
+                Victim = -1,
+                Building = building,
+                ImpactTick = tick + Math.Max(1, (int)(seconds * Simulation.TicksPerSecond)),
+                Damage = unit.ArrowDamage * unit.BuildingDamage,
+                From = from,
+            });
+        }
+
         void Land(int tick)
         {
             var arrows = _state.Arrows;
@@ -93,6 +127,11 @@ namespace RTS.Sim
                 if (arrow.ImpactTick > tick)
                 {
                     arrows[kept++] = arrow;
+                    continue;
+                }
+                if (arrow.Victim < 0)
+                {
+                    _state.BuildingDamage.Add((arrow.Building, arrow.Damage));
                     continue;
                 }
                 var squad = _state.Squads[_state.SquadOf[arrow.Victim]];

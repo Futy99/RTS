@@ -26,6 +26,8 @@ namespace RTS.Sim
         public float VsSwordsmen = 1f;
         public float VsArchers = 1f;
         public float VsCavalry = 1f;
+        public float TrainSeconds = 15f; // per full squad
+        public float BuildingDamage = 1f; // multiplier against buildings
 
         public float DamageAgainst(UnitType type) => type switch
         {

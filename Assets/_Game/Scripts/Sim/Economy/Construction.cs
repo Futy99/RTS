@@ -1,0 +1,134 @@
+using System;
+using System.Numerics;
+
+namespace RTS.Sim
+{
+    /// <summary>Puts buildings on the map, takes them off again, and keeps the navigation grid in step.</summary>
+    internal sealed class Construction
+    {
+        readonly SimState _state;
+        readonly CombatRules _rules;
+        readonly NavGrid _grid;
+        readonly Pathfinder _pathfinder;
+
+        public Construction(SimState state, CombatRules rules, NavGrid grid, Pathfinder pathfinder)
+        {
+            _state = state;
+            _rules = rules;
+            _grid = grid;
+            _pathfinder = pathfinder;
+        }
+
+        public bool CanPlace(PlayerId player, BuildingType type, Vector2 position)
+        {
+            if (type != BuildingType.Barracks || _state.Winner >= 0) return false;
+            var definition = _rules.Economy[type];
+            if (_state.Supply[player.Value] < definition.Cost) return false;
+            Footprint(definition.Size, position, out var x, out var y, out var centre);
+            // A free metre all round, so buildings can't be joined into walls.
+            return NearMain(player, centre) && IsFree(x - 1, y - 1, definition.Size + 2) &&
+                !SoldierInside(centre, definition.Size * 0.5f + 0.5f);
+        }
+
+        public bool TryPlace(PlayerId player, BuildingType type, Vector2 position)
+        {
+            if (!CanPlace(player, type, position)) return false;
+            var definition = _rules.Economy[type];
+            _state.Supply[player.Value] -= definition.Cost;
+            Add(player, type, position, (int)(definition.BuildSeconds * Simulation.TicksPerSecond));
+            return true;
+        }
+
+        /// <summary>A finished, free building for setting a match up.</summary>
+        public bool TrySpawn(PlayerId player, BuildingType type, Vector2 position)
+        {
+            if (type > BuildingType.Barracks) return false;
+            var size = _rules.Economy[type].Size;
+            Footprint(size, position, out var x, out var y, out _);
+            if (!IsFree(x, y, size)) return false;
+            Add(player, type, position, 0);
+            if (type == BuildingType.Main && !_state.HasHadMain[player.Value])
+            {
+                _state.HasHadMain[player.Value] = true;
+                _state.Supply[player.Value] += _rules.Economy.StartingSupply;
+            }
+            return true;
+        }
+
+        public void Destroy(int index)
+        {
+            var building = _state.Buildings[index];
+            building.Health = 0f;
+            building.Queue.Clear();
+            _grid.SetOccupied(building.CellX, building.CellY, building.Size, false);
+        }
+
+        void Add(PlayerId player, BuildingType type, Vector2 position, int buildTicks)
+        {
+            var definition = _rules.Economy[type];
+            Footprint(definition.Size, position, out var x, out var y, out var centre);
+            _state.Buildings.Add(new BuildingData
+            {
+                Owner = player,
+                Type = type,
+                Centre = centre,
+                CellX = x,
+                CellY = y,
+                Size = definition.Size,
+                Health = definition.Health,
+                BuildTicksLeft = buildTicks,
+            });
+            _grid.SetOccupied(x, y, definition.Size, true);
+            Reroute();
+        }
+
+        // Marching squads may have had the new footprint on their path.
+        void Reroute()
+        {
+            foreach (var squad in _state.Squads)
+            {
+                if (!squad.Moving) continue;
+                var goal = _grid.NearestWalkable(squad.Path[squad.Path.Count - 1]);
+                SquadRoute.Find(_pathfinder, squad.Position, goal, squad.Formation, squad.Alive, squad.Path);
+                squad.PathIndex = 0;
+            }
+        }
+
+        // The cell-aligned square closest to the position.
+        void Footprint(int size, Vector2 position, out int x, out int y, out Vector2 centre)
+        {
+            x = (int)Math.Round(position.X + _grid.Width * 0.5f - size * 0.5f);
+            y = (int)Math.Round(position.Y + _grid.Height * 0.5f - size * 0.5f);
+            centre = new Vector2(x + size * 0.5f - _grid.Width * 0.5f, y + size * 0.5f - _grid.Height * 0.5f);
+        }
+
+        bool IsFree(int x, int y, int size)
+        {
+            for (var cy = y; cy < y + size; cy++)
+            for (var cx = x; cx < x + size; cx++)
+                if (!_grid.IsWalkableCell(cx, cy)) return false;
+            return true;
+        }
+
+        bool NearMain(PlayerId player, Vector2 centre)
+        {
+            var radius = _rules.Economy.BuildRadius;
+            foreach (var building in _state.Buildings)
+                if (building.Type == BuildingType.Main && building.Health > 0f && building.Owner.Equals(player) &&
+                    Vector2.DistanceSquared(building.Centre, centre) <= radius * radius)
+                    return true;
+            return false;
+        }
+
+        bool SoldierInside(Vector2 centre, float half)
+        {
+            for (var i = 0; i < _state.SoldierCount; i++)
+            {
+                if (_state.Health[i] <= 0f) continue;
+                var offset = _state.Positions[i] - centre;
+                if (Math.Abs(offset.X) < half && Math.Abs(offset.Y) < half) return true;
+            }
+            return false;
+        }
+    }
+}

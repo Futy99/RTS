@@ -15,6 +15,10 @@ namespace RTS.Tests
             new SetFormationCommand(new PlayerId(2), new SquadId(3), FormationType.Wedge),
             new AttackSquadCommand(new PlayerId(1), new SquadId(4), new SquadId(9)),
             new SetStanceCommand(new PlayerId(0), new SquadId(2), Stance.Hold),
+            new SpawnBuildingCommand(new PlayerId(1), BuildingType.Main, new Vector2(3, -8)),
+            new PlaceBuildingCommand(new PlayerId(0), BuildingType.Barracks, new Vector2(-6, 2)),
+            new RecruitCommand(new PlayerId(1), 3, UnitType.Archers),
+            new AttackBuildingCommand(new PlayerId(0), new SquadId(5), 1),
         };
 
         [Test]

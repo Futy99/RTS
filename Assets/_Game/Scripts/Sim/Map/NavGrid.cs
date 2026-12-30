@@ -10,7 +10,8 @@ namespace RTS.Sim
         const float Diagonal = 1.41421356f;
 
         readonly MapDefinition _map;
-        readonly float[] _clearance;
+        readonly bool[] _occupied;
+        float[] _clearance;
 
         public int Width => _map.Width;
         public int Height => _map.Height;
@@ -18,10 +19,20 @@ namespace RTS.Sim
         public NavGrid(MapDefinition map)
         {
             _map = map;
-            _clearance = BuildClearance(map);
+            _occupied = new bool[map.Width * map.Height];
+            _clearance = BuildClearance();
         }
 
-        public bool IsWalkableCell(int x, int y) => !_map.IsBlocked(x, y);
+        public bool IsWalkableCell(int x, int y) => !_map.IsBlocked(x, y) && !_occupied[y * Width + x];
+
+        /// <summary>Blocks or frees a square of cells under a building.</summary>
+        public void SetOccupied(int x0, int y0, int size, bool occupied)
+        {
+            for (var y = y0; y < y0 + size; y++)
+            for (var x = x0; x < x0 + size; x++)
+                _occupied[y * Width + x] = occupied;
+            _clearance = BuildClearance();
+        }
 
         public void CellOf(Vector2 position, out int x, out int y)
         {
@@ -89,21 +100,21 @@ namespace RTS.Sim
             return true;
         }
 
-        static float[] BuildClearance(MapDefinition map)
+        float[] BuildClearance()
         {
-            int width = map.Width, height = map.Height;
+            int width = Width, height = Height;
             var distance = new float[width * height];
             // Two-pass chamfer distance; cells outside the map count as blocked.
-            float At(int x, int y) => map.IsBlocked(x, y) ? 0f : distance[y * width + x];
+            float At(int x, int y) => !IsWalkableCell(x, y) ? 0f : distance[y * width + x];
             for (var i = 0; i < distance.Length; i++) distance[i] = float.MaxValue;
             for (var y = 0; y < height; y++)
             for (var x = 0; x < width; x++)
-                distance[y * width + x] = map.IsBlocked(x, y) ? 0f : Math.Min(distance[y * width + x],
+                distance[y * width + x] = !IsWalkableCell(x, y) ? 0f : Math.Min(distance[y * width + x],
                     Math.Min(Math.Min(At(x - 1, y), At(x, y - 1)) + 1f,
                         Math.Min(At(x - 1, y - 1), At(x + 1, y - 1)) + Diagonal));
             for (var y = height - 1; y >= 0; y--)
             for (var x = width - 1; x >= 0; x--)
-                distance[y * width + x] = map.IsBlocked(x, y) ? 0f : Math.Min(distance[y * width + x],
+                distance[y * width + x] = !IsWalkableCell(x, y) ? 0f : Math.Min(distance[y * width + x],
                     Math.Min(Math.Min(At(x + 1, y), At(x, y + 1)) + 1f,
                         Math.Min(At(x + 1, y + 1), At(x - 1, y + 1)) + Diagonal));
             for (var i = 0; i < distance.Length; i++) distance[i] = Math.Max(0f, distance[i] - 0.5f);

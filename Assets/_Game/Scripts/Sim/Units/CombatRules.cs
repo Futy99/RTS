@@ -13,17 +13,17 @@ namespace RTS.Sim
             new UnitDefinition
             {
                 Cost = 120f, Health = 110f, Damage = 15f, AttackSeconds = 1.1f, Reach = 1.2f, ArrowDamageTaken = 0.7f,
-                VsSpearmen = 1.4f,
+                VsSpearmen = 1.4f, BuildingDamage = 1.2f,
             },
             new UnitDefinition
             {
                 Cost = 120f, Health = 70f, Damage = 6f, AttackSeconds = 1.3f, Reach = 1.1f, EngageRadius = 1.8f,
-                Range = 30f, ArrowDamage = 28f, ArrowHitChance = 0.6f, VolleySeconds = 2f, SquadSpeed = 4.2f, SoldierSpeed = 5.7f,
+                Range = 30f, ArrowDamage = 28f, ArrowHitChance = 0.6f, VolleySeconds = 2f, SquadSpeed = 4.2f, SoldierSpeed = 5.7f, BuildingDamage = 0.25f,
             },
             new UnitDefinition
             {
                 SquadSize = 12, Cost = 150f, Health = 200f, Damage = 18f, Reach = 1.4f, ArrowDamageTaken = 0.8f,
-                SquadSpeed = 7.5f, SoldierSpeed = 9.5f, ChargeBonus = 3f, VsArchers = 1.8f, VsSwordsmen = 1.8f,
+                SquadSpeed = 7.5f, SoldierSpeed = 9.5f, ChargeBonus = 3f, VsArchers = 1.8f, VsSwordsmen = 1.8f, BuildingDamage = 0.7f,
             },
         };
 
@@ -46,6 +46,8 @@ namespace RTS.Sim
         public float AggressiveLeash = 30f;
         public float HoldSoldierLeash = 1.2f;
         public float SoldierLeash = 5f;
+
+        public EconomyRules Economy = new EconomyRules();
 
         public UnitDefinition this[UnitType type] => Units[(int)type];
     }

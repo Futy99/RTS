@@ -79,4 +79,54 @@ namespace RTS.Sim
             Stance = stance;
         }
     }
+
+    /// <summary>Places a finished building for free: match setup and development.</summary>
+    public sealed class SpawnBuildingCommand : Command
+    {
+        public BuildingType Type { get; }
+        public Vector2 Position { get; }
+
+        public SpawnBuildingCommand(PlayerId player, BuildingType type, Vector2 position) : base(player)
+        {
+            Type = type;
+            Position = position;
+        }
+    }
+
+    public sealed class PlaceBuildingCommand : Command
+    {
+        public BuildingType Type { get; }
+        public Vector2 Position { get; }
+
+        public PlaceBuildingCommand(PlayerId player, BuildingType type, Vector2 position) : base(player)
+        {
+            Type = type;
+            Position = position;
+        }
+    }
+
+    /// <summary>Queue one squad at a barracks.</summary>
+    public sealed class RecruitCommand : Command
+    {
+        public int Building { get; }
+        public UnitType Type { get; }
+
+        public RecruitCommand(PlayerId player, int building, UnitType type) : base(player)
+        {
+            Building = building;
+            Type = type;
+        }
+    }
+
+    public sealed class AttackBuildingCommand : Command
+    {
+        public SquadId Squad { get; }
+        public int Building { get; }
+
+        public AttackBuildingCommand(PlayerId player, SquadId squad, int building) : base(player)
+        {
+            Squad = squad;
+            Building = building;
+        }
+    }
 }

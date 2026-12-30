@@ -9,6 +9,7 @@ namespace RTS.Sim
     internal sealed class Engagement
     {
         const int ThinkTicks = 10;
+        const float WallStandoff = 1f;
 
         readonly SimState _state;
         readonly CombatRules _rules;
@@ -46,6 +47,13 @@ namespace RTS.Sim
                     squad.PostFacing = squad.Facing;
                     squad.Stop();
                 }
+                if (squad.Order == SquadOrder.Raze && _state.Buildings[squad.TargetBuilding].Health <= 0f)
+                {
+                    squad.Order = SquadOrder.None;
+                    squad.Post = squad.Position;
+                    squad.PostFacing = squad.Facing;
+                    squad.Stop();
+                }
                 if (tick % ThinkTicks == 0) Think(squad);
             }
         }
@@ -55,6 +63,12 @@ namespace RTS.Sim
             if (squad.Order == SquadOrder.Attack)
             {
                 Pursue(squad, _state.Squads[squad.TargetSquad], float.PositiveInfinity);
+                return;
+            }
+
+            if (squad.Order == SquadOrder.Raze)
+            {
+                Approach(squad, _state.Buildings[squad.TargetBuilding]);
                 return;
             }
 
@@ -123,6 +137,25 @@ namespace RTS.Sim
                 return;
             }
             GoTo(squad, goal);
+            squad.HasArrivalFacing = false;
+        }
+
+        // Up to the wall, or to bow range of it.
+        void Approach(SquadData squad, BuildingData building)
+        {
+            var range = _rules[squad.Type].Range;
+            var standoff = range > 0f ? range * 0.85f : WallStandoff;
+            var wall = building.Closest(squad.Position);
+            var away = squad.Position - wall;
+            var distance = away.Length();
+            if (distance <= standoff + 0.5f)
+            {
+                squad.Stop();
+                var toward = building.Centre - squad.Position;
+                if (squad.Contacts == 0 && toward.LengthSquared() > 0.01f) squad.Facing = Vector2.Normalize(toward);
+                return;
+            }
+            GoTo(squad, wall + away / distance * standoff);
             squad.HasArrivalFacing = false;
         }
 

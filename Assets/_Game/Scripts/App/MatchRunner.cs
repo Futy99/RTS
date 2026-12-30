@@ -26,7 +26,7 @@ namespace RTS.App
         readonly PlayerId _localPlayer = new PlayerId(0);
         readonly Stopwatch _stopwatch = new Stopwatch();
         SquadOrders _orders;
-        SimpleOpponent _opponent;
+        SkirmishOpponent _opponent;
         System.Action<Command> _issue;
         float _accumulator;
 
@@ -49,7 +49,7 @@ namespace RTS.App
             _issue = Simulation.Enqueue;
             _mapView.Build(map);
             _orders = new SquadOrders(new OrderPlanner(new NavGrid(map)));
-            _opponent = new SimpleOpponent(new PlayerId(1));
+            _opponent = new SkirmishOpponent(new PlayerId(1), _rules.Rules);
             _hud.Show(Simulation, _orders.Selection, _camera, _localPlayer);
             SpawnArmies();
             Simulation.Step();

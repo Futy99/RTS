@@ -34,6 +34,8 @@ MonoBehaviour:
       VsSwordsmen: 1
       VsArchers: 1
       VsCavalry: 2.2
+      TrainSeconds: 15
+      BuildingDamage: 1
     - SquadSize: 20
       Cost: 120
       Health: 110
@@ -54,6 +56,8 @@ MonoBehaviour:
       VsSwordsmen: 1
       VsArchers: 1
       VsCavalry: 1
+      TrainSeconds: 15
+      BuildingDamage: 1.2
     - SquadSize: 20
       Cost: 120
       Health: 70
@@ -74,6 +78,8 @@ MonoBehaviour:
       VsSwordsmen: 1
       VsArchers: 1
       VsCavalry: 1
+      TrainSeconds: 15
+      BuildingDamage: 0.25
     - SquadSize: 12
       Cost: 150
       Health: 200
@@ -94,6 +100,8 @@ MonoBehaviour:
       VsSwordsmen: 1.8
       VsArchers: 1.8
       VsCavalry: 1
+      TrainSeconds: 15
+      BuildingDamage: 0.7
     FlankDamage: 1.35
     RearDamage: 1.7
     ArrowSpeed: 25
@@ -110,3 +118,17 @@ MonoBehaviour:
     AggressiveLeash: 30
     HoldSoldierLeash: 1.2
     SoldierLeash: 5
+    Economy:
+      StartingSupply: 300
+      IncomePerSecond: 4
+      BuildRadius: 22
+      MaxQueue: 5
+      Buildings:
+      - Size: 6
+        Health: 4000
+        Cost: 0
+        BuildSeconds: 0
+      - Size: 4
+        Health: 1200
+        Cost: 200
+        BuildSeconds: 20

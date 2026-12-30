@@ -72,7 +72,7 @@ namespace RTS.Sim
         {
             var slot = _state.Slots[i];
             var target = _state.Target[i];
-            if (target < 0) return slot;
+            if (target < 0) return squad.Order == SquadOrder.Raze ? Wall(i, squad, slot) : slot;
 
             var unit = _rules[squad.Type];
             var enemy = _state.Positions[target];
@@ -85,6 +85,20 @@ namespace RTS.Sim
             var distance = away.Length();
             var stand = unit.Reach * 0.85f;
             return distance > stand ? enemy + away * (stand / distance) : _state.Positions[i];
+        }
+
+        // Once the squad has arrived, melee soldiers leave their slots and crowd the walls.
+        Vector2 Wall(int i, SquadData squad, Vector2 slot)
+        {
+            var unit = _rules[squad.Type];
+            if (unit.Range > 0f || squad.Moving) return slot;
+            var position = _state.Positions[i];
+            var wall = _state.Buildings[squad.TargetBuilding].Closest(position);
+            var away = position - wall;
+            var distance = away.Length();
+            if (distance > _rules.SoldierLeash + unit.Reach) return slot;
+            var stand = unit.Reach * 0.7f;
+            return distance > stand ? wall + away * (stand / distance) : position;
         }
 
         // Where to head: the slot, or the newest point of the squad's trail still in sight.

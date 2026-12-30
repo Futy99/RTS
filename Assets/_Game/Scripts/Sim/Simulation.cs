@@ -38,6 +38,10 @@ namespace RTS.Sim
         readonly Melee _melee;
         readonly Archery _archery;
         readonly Casualties _casualties;
+        readonly Construction _construction;
+        readonly Production _production;
+        readonly Siege _siege;
+        readonly List<SpawnSquadCommand> _trained = new List<SpawnSquadCommand>();
 
         public Simulation(uint seed) : this(seed, MapDefinition.Open(256, 256)) { }
 
@@ -54,6 +58,9 @@ namespace RTS.Sim
             _melee = new Melee(_state, _rules, _hash, _random);
             _archery = new Archery(_state, _rules, _random);
             _casualties = new Casualties(_state);
+            _construction = new Construction(_state, _rules, _grid, _pathfinder);
+            _production = new Production(_state, _rules);
+            _siege = new Siege(_state, _rules, _construction);
         }
 
         public int Tick { get; private set; }
@@ -74,7 +81,27 @@ namespace RTS.Sim
             var squad = _state.Squads[index];
             return new SquadState(new SquadId(index), squad.Owner, squad.Type, squad.Stance, squad.Position,
                 squad.Facing, squad.Destination, squad.Post, squad.Formation, squad.FirstSoldier, squad.SoldierCount,
-                squad.Alive, squad.TargetSquad, squad.Moving, squad.Contacts > 0);
+                squad.Alive, squad.TargetSquad, squad.Moving, squad.Contacts > 0,
+                squad.Order == SquadOrder.Raze ? squad.TargetBuilding : -1);
+        }
+
+        public int BuildingCount => _state.Buildings.Count;
+        public int Winner => _state.Winner;
+        public float Supply(PlayerId player) => _state.Supply[player.Value];
+
+        public bool CanPlace(PlayerId player, BuildingType type, Vector2 position) =>
+            IsFinite(position) && _construction.CanPlace(player, type, position);
+
+        public BuildingState Building(int index)
+        {
+            var building = _state.Buildings[index];
+            var definition = _rules.Economy[building.Type];
+            var total = definition.BuildSeconds * TicksPerSecond;
+            var progress = building.BuildTicksLeft > 0 ? 1f - building.BuildTicksLeft / total : 1f;
+            var queued = building.Queue.Count;
+            return new BuildingState(building.Owner, building.Type, building.Centre, building.Size, building.Health,
+                definition.Health, building.BuildTicksLeft == 0, progress, queued,
+                queued > 0 ? building.Queue[0] : default, queued > 0 ? building.TrainTicksLeft * TickSeconds : 0f);
         }
 
         public int PathLength(int squad) => _state.Squads[squad].Path.Count - _state.Squads[squad].PathIndex;
@@ -94,8 +121,14 @@ namespace RTS.Sim
             _squadMovement.Step(TickSeconds);
             _soldierMovement.Step(TickSeconds);
             _melee.Step(Tick, TickSeconds);
+            _siege.Step();
             _archery.Step(Tick);
             _casualties.Resolve();
+            _siege.Resolve();
+            _trained.Clear();
+            _production.Step(TickSeconds, _trained);
+            foreach (var spawn in _trained)
+                TrySpawn(spawn);
             Tick++;
         }
 
@@ -117,6 +150,7 @@ namespace RTS.Sim
                 Add(ref hash, squad.Alive);
                 Add(ref hash, (int)squad.Order);
                 Add(ref hash, squad.TargetSquad);
+                Add(ref hash, squad.TargetBuilding);
                 Add(ref hash, squad.ChargeTicks);
                 Add(ref hash, BitConverter.SingleToInt32Bits(squad.Run));
                 Add(ref hash, squad.Path.Count - squad.PathIndex);
@@ -133,6 +167,17 @@ namespace RTS.Sim
             {
                 Add(ref hash, arrow.Victim);
                 Add(ref hash, arrow.ImpactTick);
+            }
+            foreach (var building in _state.Buildings)
+            {
+                Add(ref hash, building.Owner.Value);
+                Add(ref hash, (int)building.Type);
+                Add(ref hash, building.Centre);
+                Add(ref hash, BitConverter.SingleToInt32Bits(building.Health));
+                Add(ref hash, BitConverter.SingleToInt32Bits(_state.Supply[building.Owner.Value]));
+                Add(ref hash, building.BuildTicksLeft);
+                Add(ref hash, building.TrainTicksLeft);
+                Add(ref hash, building.Queue.Count);
             }
             return hash;
         }
@@ -155,6 +200,12 @@ namespace RTS.Sim
                 AttackSquadCommand attack => TryAttack(attack),
                 SetFormationCommand formation => TrySetFormation(formation),
                 SetStanceCommand stance => TrySetStance(stance),
+                SpawnBuildingCommand building => IsFinite(building.Position) &&
+                    _construction.TrySpawn(building.Player, building.Type, building.Position),
+                PlaceBuildingCommand place => IsFinite(place.Position) &&
+                    _construction.TryPlace(place.Player, place.Type, place.Position),
+                RecruitCommand recruit => _production.TryRecruit(recruit),
+                AttackBuildingCommand raze => TryRaze(raze),
                 _ => false,
             };
             if (!accepted) RejectedCommands++;
@@ -234,6 +285,22 @@ namespace RTS.Sim
 
             squad.Order = SquadOrder.Attack;
             squad.TargetSquad = command.Target.Value;
+            squad.Auto = false;
+            squad.Stop();
+            _engagement.Think(squad);
+            return true;
+        }
+
+        bool TryRaze(AttackBuildingCommand command)
+        {
+            var squad = OwnedSquad(command.Squad, command.Player);
+            if (squad == null || command.Building < 0 || command.Building >= _state.Buildings.Count) return false;
+            var building = _state.Buildings[command.Building];
+            if (building.Health <= 0f || building.Owner.Equals(command.Player)) return false;
+
+            squad.Order = SquadOrder.Raze;
+            squad.TargetBuilding = command.Building;
+            squad.TargetSquad = -1;
             squad.Auto = false;
             squad.Stop();
             _engagement.Think(squad);

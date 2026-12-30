@@ -11,6 +11,10 @@ namespace RTS.Sim
         const byte SetFormation = 3;
         const byte AttackSquad = 4;
         const byte SetStance = 5;
+        const byte SpawnBuilding = 6;
+        const byte PlaceBuilding = 7;
+        const byte Recruit = 8;
+        const byte AttackBuilding = 9;
 
         public static byte[] Serialize(Command command)
         {
@@ -52,6 +56,30 @@ namespace RTS.Sim
                     writer.Write(stance.Squad.Value);
                     writer.Write((byte)stance.Stance);
                     break;
+                case SpawnBuildingCommand building:
+                    writer.Write(SpawnBuilding);
+                    writer.Write(building.Player.Value);
+                    writer.Write((byte)building.Type);
+                    Write(writer, building.Position);
+                    break;
+                case PlaceBuildingCommand place:
+                    writer.Write(PlaceBuilding);
+                    writer.Write(place.Player.Value);
+                    writer.Write((byte)place.Type);
+                    Write(writer, place.Position);
+                    break;
+                case RecruitCommand recruit:
+                    writer.Write(Recruit);
+                    writer.Write(recruit.Player.Value);
+                    writer.Write(recruit.Building);
+                    writer.Write((byte)recruit.Type);
+                    break;
+                case AttackBuildingCommand raze:
+                    writer.Write(AttackBuilding);
+                    writer.Write(raze.Player.Value);
+                    writer.Write(raze.Squad.Value);
+                    writer.Write(raze.Building);
+                    break;
                 default:
                     throw new ArgumentException($"Unknown command {command.GetType().Name}");
             }
@@ -82,6 +110,14 @@ namespace RTS.Sim
                         new SquadId(reader.ReadInt32()));
                 case SetStance:
                     return new SetStanceCommand(player, new SquadId(reader.ReadInt32()), (Stance)reader.ReadByte());
+                case SpawnBuilding:
+                    return new SpawnBuildingCommand(player, (BuildingType)reader.ReadByte(), ReadVector(reader));
+                case PlaceBuilding:
+                    return new PlaceBuildingCommand(player, (BuildingType)reader.ReadByte(), ReadVector(reader));
+                case Recruit:
+                    return new RecruitCommand(player, reader.ReadInt32(), (UnitType)reader.ReadByte());
+                case AttackBuilding:
+                    return new AttackBuildingCommand(player, new SquadId(reader.ReadInt32()), reader.ReadInt32());
                 default:
                     throw new InvalidDataException($"Unknown command type {type}");
             }

@@ -22,10 +22,12 @@ namespace RTS.Sim
         public readonly int Target;
         public readonly bool Moving;
         public readonly bool Fighting;
+        /// <summary>The building being attacked on order, or -1.</summary>
+        public readonly int TargetBuilding;
 
         public SquadState(SquadId id, PlayerId owner, UnitType type, Stance stance, Vector2 position, Vector2 facing,
             Vector2 destination, Vector2 post, FormationType formation, int firstSoldier, int soldierCount, int alive,
-            int target, bool moving, bool fighting)
+            int target, bool moving, bool fighting, int targetBuilding)
         {
             Id = id;
             Owner = owner;
@@ -42,6 +44,41 @@ namespace RTS.Sim
             Target = target;
             Moving = moving;
             Fighting = fighting;
+            TargetBuilding = targetBuilding;
+        }
+    }
+
+    public readonly struct BuildingState
+    {
+        public readonly PlayerId Owner;
+        public readonly BuildingType Type;
+        public readonly Vector2 Position;
+        public readonly int Size;
+        /// <summary>0 once destroyed.</summary>
+        public readonly float Health;
+        public readonly float MaxHealth;
+        public readonly bool Built;
+        /// <summary>0 to 1.</summary>
+        public readonly float BuildProgress;
+        public readonly int Queued;
+        /// <summary>The squad in training, when <see cref="Queued"/> is above 0.</summary>
+        public readonly UnitType Training;
+        public readonly float TrainSecondsLeft;
+
+        public BuildingState(PlayerId owner, BuildingType type, Vector2 position, int size, float health,
+            float maxHealth, bool built, float buildProgress, int queued, UnitType training, float trainSecondsLeft)
+        {
+            Owner = owner;
+            Type = type;
+            Position = position;
+            Size = size;
+            Health = health;
+            MaxHealth = maxHealth;
+            Built = built;
+            BuildProgress = buildProgress;
+            Queued = queued;
+            Training = training;
+            TrainSecondsLeft = trainSecondsLeft;
         }
     }
 
@@ -58,6 +95,13 @@ namespace RTS.Sim
         bool Alive(int index);
         int SquadOfSoldier(int index);
         SquadState Squad(int index);
+        /// <summary>Destroyed buildings keep their place.</summary>
+        int BuildingCount { get; }
+        BuildingState Building(int index);
+        float Supply(PlayerId player);
+        bool CanPlace(PlayerId player, BuildingType type, Vector2 position);
+        /// <summary>The winning player, or -1 while the match goes on.</summary>
+        int Winner { get; }
         /// <summary>Waypoints the squad has still to reach.</summary>
         int PathLength(int squad);
         Vector2 PathPoint(int squad, int index);

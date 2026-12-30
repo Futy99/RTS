@@ -9,6 +9,7 @@ namespace RTS.Sim
         None,
         Move,
         Attack,
+        Raze,
     }
 
     internal sealed class SquadData
@@ -32,6 +33,7 @@ namespace RTS.Sim
 
         public SquadOrder Order;
         public int TargetSquad = -1;
+        public int TargetBuilding = -1;
         /// <summary>Where the squad was last told to be; stances are measured from here.</summary>
         public Vector2 Post;
         public Vector2 PostFacing;
@@ -59,10 +61,32 @@ namespace RTS.Sim
 
     internal struct ArrowData
     {
-        public int Victim;
+        public int Victim; // -1 when the arrow is for a building
+        public BuildingData Building;
         public int ImpactTick;
         public float Damage;
         public Vector2 From;
+    }
+
+    internal sealed class BuildingData
+    {
+        public PlayerId Owner;
+        public BuildingType Type;
+        public Vector2 Centre;
+        public int CellX;
+        public int CellY;
+        public int Size;
+        public float Health; // 0 = destroyed; the row stays
+        public int BuildTicksLeft;
+        public int TrainTicksLeft;
+        public readonly List<UnitType> Queue = new List<UnitType>();
+
+        /// <summary>The point of the footprint nearest to the position.</summary>
+        public Vector2 Closest(Vector2 position)
+        {
+            var half = new Vector2(Size * 0.5f);
+            return Vector2.Clamp(position, Centre - half, Centre + half);
+        }
     }
 
     internal sealed class SimState
@@ -71,6 +95,11 @@ namespace RTS.Sim
         public readonly List<ArrowData> Arrows = new List<ArrowData>();
         public readonly List<(int victim, float amount)> Damage = new List<(int, float)>();
         public readonly List<SimEvent> Events = new List<SimEvent>();
+        public readonly List<BuildingData> Buildings = new List<BuildingData>();
+        public readonly List<(BuildingData building, float amount)> BuildingDamage = new List<(BuildingData, float)>();
+        public readonly float[] Supply = new float[256]; // per player
+        public readonly bool[] HasHadMain = new bool[256];
+        public int Winner = -1;
 
         // One row per soldier ever spawned; a soldier with no health is dead.
         public Vector2[] Positions = new Vector2[256];
