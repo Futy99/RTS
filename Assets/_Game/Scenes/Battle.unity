@@ -562,6 +562,7 @@ MonoBehaviour:
   _playerMaterials:
   - {fileID: 2100000, guid: 16ddc1a0473e0694088ca775ff4880b2, type: 2}
   - {fileID: 2100000, guid: db0b61f2132af4d4f96516f6fb9e21b2, type: 2}
+  _siteMaterial: {fileID: 2100000, guid: c8c3e08cf20c8e44f9f56829187cace1, type: 2}
 --- !u!1 &1199287894
 GameObject:
   m_ObjectHideFlags: 0

@@ -8,7 +8,6 @@ namespace RTS.Sim
     internal sealed class Construction
     {
         const float WorkMetres = 3f;
-        const float SnapMetres = 3f;
 
         readonly SimState _state;
         readonly CombatRules _rules;
@@ -163,7 +162,8 @@ namespace RTS.Sim
         {
             foreach (var site in _sites)
             {
-                if (Vector2.DistanceSquared(site, position) > SnapMetres * SnapMetres) continue;
+                if (Vector2.DistanceSquared(site, position) >
+                    EconomyRules.SiteSnapMetres * EconomyRules.SiteSnapMetres) continue;
                 position = site;
                 return true;
             }

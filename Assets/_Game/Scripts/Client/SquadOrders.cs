@@ -29,6 +29,7 @@ namespace RTS.Client
         bool _ordering;
         SquadId? _attack;
         int _razing = -1;
+        int _building = -1;
         float _previewAge = float.MaxValue;
 
         public SquadOrders(OrderPlanner planner) => _planner = planner;
@@ -86,12 +87,24 @@ namespace RTS.Client
                 _ordering = true;
                 _orderStart = pointer;
                 _attack = EnemyAt(camera, world, player, pointer);
-                _razing = _attack.HasValue ? -1 : EnemyBuildingAt(camera, world, player, pointer);
-                if (_attack.HasValue || _razing >= 0) _previewAge = float.MaxValue;
+                _razing = _attack.HasValue ? -1 : BuildingAt(camera, world, pointer, b => !b.Owner.Equals(player));
+                _building = _attack.HasValue || _razing >= 0 || !BuildersSelected(world) ? -1
+                    : BuildingAt(camera, world, pointer, b => b.Owner.Equals(player) && !b.Built);
+                if (_attack.HasValue || _razing >= 0 || _building >= 0) _previewAge = float.MaxValue;
             }
             if (!_ordering) return;
 
             var released = mouse.rightButton.wasReleasedThisFrame;
+            // Only the builder crews answer an order on a foundation.
+            if (_building >= 0)
+            {
+                if (!released) return;
+                _ordering = false;
+                foreach (var squad in Selection.Current)
+                    if (world.Squad(squad.Value).Type == UnitType.Builders)
+                        issue(new BuildCommand(player, squad, _building));
+                return;
+            }
             if (_razing >= 0)
             {
                 if (!released) return;
@@ -140,13 +153,24 @@ namespace RTS.Client
             return found;
         }
 
-        static int EnemyBuildingAt(Camera camera, IWorldView world, PlayerId player, Vector2 pointer)
+        bool BuildersSelected(IWorldView world)
+        {
+            foreach (var id in Selection.Current)
+            {
+                var squad = world.Squad(id.Value);
+                if (squad.Type == UnitType.Builders && squad.Alive > 0) return true;
+            }
+            return false;
+        }
+
+        // The first standing building under the pointer that fits, or -1.
+        static int BuildingAt(Camera camera, IWorldView world, Vector2 pointer, Func<BuildingState, bool> fits)
         {
             var ray = camera.ScreenPointToRay(pointer);
             for (var i = 0; i < world.BuildingCount; i++)
             {
                 var building = world.Building(i);
-                if (building.Health <= 0f || building.Owner.Equals(player)) continue;
+                if (building.Health <= 0f || !fits(building)) continue;
                 var height = BuildingView.Height(building.Type);
                 var bounds = new Bounds(new Vector3(building.Position.X, height * 0.5f, building.Position.Y),
                     new Vector3(building.Size, height, building.Size));

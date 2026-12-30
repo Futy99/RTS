@@ -12,6 +12,7 @@ namespace RTS.Sim
         public float OutpostRadius = 15f;
         public int MaxQueue = 5;
         public float DepotIncomePerSecond = 3f; // per finished depot inside your range
+        public const float SiteSnapMetres = 3f; // how near a site a depot may be ordered
 
         /// <summary>Indexed by <see cref="BuildingType"/>.</summary>
         public BuildingDefinition[] Buildings =

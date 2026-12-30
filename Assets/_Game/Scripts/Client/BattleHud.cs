@@ -8,6 +8,7 @@ namespace RTS.Client
     {
         static readonly string[] Names = { "Spearmen", "Swordsmen", "Archers", "Cavalry", "Builders" };
         static readonly string[] Formations = { "line", "loose", "wedge", "square", "shield wall", "spear wall" };
+        static readonly string[] Buildings = { "Main building", "Barracks", "Outpost", "Depot" };
 
         IWorldView _world;
         Selection _selection;
@@ -47,7 +48,7 @@ namespace RTS.Client
             GUI.color = Color.white;
             var y = Screen.height - 28f;
             GUI.Label(new Rect(10f, y, 900f, 20f),
-                "Right click: move / attack. Z X C V B: formations. " +
+                "Right click: move / attack / build. Z X C V B: formations. " +
                 "F G H: stance. Space: pause  [ ]: speed  F5: restart");
             for (var i = _selection.Current.Count - 1; i >= 0; i--)
             {
@@ -76,11 +77,12 @@ namespace RTS.Client
                 var point = _camera.WorldToScreenPoint(new Vector3(building.Position.X,
                     BuildingView.Height(building.Type) + 1f, building.Position.Y));
                 if (point.z <= 0f) continue;
-                var name = building.Type == BuildingType.Main ? "Main building" : "Barracks";
+                var name = Buildings[(int)building.Type];
                 var state = !building.Built ? $"{(int)(building.BuildProgress * 100f)}% built"
-                    : $"{(int)building.Health}/{(int)building.MaxHealth}";
+                    : "";
+                var health = $"{Mathf.CeilToInt(building.Health)}/{(int)building.MaxHealth}";
                 GUI.color = building.Owner.Equals(_player) ? new Color(0.6f, 0.8f, 1f) : new Color(1f, 0.6f, 0.55f);
-                GUI.Label(new Rect(point.x - 100f, Screen.height - point.y - 20f, 200f, 20f), $"{name}  {state}", _label);
+                GUI.Label(new Rect(point.x - 100f, Screen.height - point.y - 20f, 200f, 20f), $"{name}  {state}  {health}", _label);
             }
             GUI.color = Color.white;
         }

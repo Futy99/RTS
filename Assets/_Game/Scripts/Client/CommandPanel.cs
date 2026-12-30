@@ -7,18 +7,28 @@ using Numerics = System.Numerics;
 namespace RTS.Client
 {
     /// <summary>
-    /// Supply, building and recruiting. Q places a barracks (left click places, right click or Esc cancels);
-    /// R, T, Y, U recruit at the barracks with the shortest queue and O recruits builders at the main building. The buttons do the same.
+    /// Supply, building and recruiting. Q barracks, E outpost, I depot (left click places, right click or Esc
+    /// cancels); O recruits builders at the main building, R, T, Y, U recruit at the barracks with the shortest
+    /// queue. The buttons do the same.
     /// </summary>
     public sealed class CommandPanel : MonoBehaviour
     {
         const float Width = 230f;
         const float Row = 28f;
         const float Margin = 10f;
-        const int Buttons = 6;
 
+        // The buttons from top to bottom: what can be placed, then what can be recruited.
+        static readonly BuildingType[] Buildable = { BuildingType.Barracks, BuildingType.Outpost, BuildingType.Depot };
+        static readonly string[] BuildKeys = { "Q", "E", "I" };
+        static readonly string[] BuildHints =
+        {
+            "Place inside your range", "Place clear of enemy range", "Place on a marked site",
+        };
+        static readonly UnitType[] Units =
+            { UnitType.Builders, UnitType.Spearmen, UnitType.Swordsmen, UnitType.Archers, UnitType.Cavalry };
         static readonly string[] Names = { "Spearmen", "Swordsmen", "Archers", "Cavalry", "Builders" };
-        static readonly string[] Keys = { "R", "T", "Y", "U", "O" };
+        static readonly string[] Keys = { "R", "T", "Y", "U", "O" }; // as Names, by unit type
+        static readonly int Buttons = Buildable.Length + Units.Length;
 
         [SerializeField] BuildingView _buildings;
 
@@ -26,7 +36,7 @@ namespace RTS.Client
         CombatRules _rules;
         Camera _camera;
         PlayerId _player;
-        bool _placing;
+        BuildingType? _placing;
 
         public void Show(IWorldView world, CombatRules rules, Camera camera, PlayerId player)
         {
@@ -47,46 +57,57 @@ namespace RTS.Client
 
             if (keyboard != null)
             {
-                if (keyboard.qKey.wasPressedThisFrame) _placing = !_placing;
-                if (keyboard.escapeKey.wasPressedThisFrame) _placing = false;
+                if (keyboard.qKey.wasPressedThisFrame) Toggle(BuildingType.Barracks);
+                if (keyboard.eKey.wasPressedThisFrame) Toggle(BuildingType.Outpost);
+                if (keyboard.iKey.wasPressedThisFrame) Toggle(BuildingType.Depot);
+                if (keyboard.escapeKey.wasPressedThisFrame) _placing = null;
                 if (keyboard.rKey.wasPressedThisFrame) Recruit(UnitType.Spearmen, issue);
                 if (keyboard.tKey.wasPressedThisFrame) Recruit(UnitType.Swordsmen, issue);
                 if (keyboard.yKey.wasPressedThisFrame) Recruit(UnitType.Archers, issue);
                 if (keyboard.uKey.wasPressedThisFrame) Recruit(UnitType.Cavalry, issue);
                 if (keyboard.oKey.wasPressedThisFrame) Recruit(UnitType.Builders, issue);
             }
-            if (clicked && button == 0) _placing = !_placing;
-            else if (clicked && button > 0) Recruit((UnitType)(button - 1), issue);
+            if (clicked && button >= 0)
+            {
+                if (button < Buildable.Length) Toggle(Buildable[button]);
+                else Recruit(Units[button - Buildable.Length], issue);
+            }
 
-            if (!_placing)
+            _buildings.ClearRanges();
+            if (_placing == null)
             {
                 _buildings.Ghost(null, 0, false);
                 return button >= 0;
             }
 
+            ShowRanges();
+            var type = _placing.Value;
             var cancel = mouse != null && mouse.rightButton.wasPressedThisFrame;
             var ray = _camera.ScreenPointToRay(pointer);
             if (button < 0 && new Plane(Vector3.up, Vector3.zero).Raycast(ray, out var distance))
             {
                 var point = ray.GetPoint(distance);
                 var spot = new Numerics.Vector2(point.x, point.z);
-                var allowed = _world.CanPlace(_player, BuildingType.Barracks, spot);
-                _buildings.Ghost(spot, _rules.Economy[BuildingType.Barracks].Size, allowed);
+                if (type == BuildingType.Depot) spot = NearbySite(spot);
+                var allowed = _world.CanPlace(_player, type, spot);
+                _buildings.Ghost(spot, _rules.Economy[type].Size, allowed);
+                var radius = _rules.Economy.RadiusOf(type);
+                if (radius > 0f) _buildings.Range(spot, radius, _player);
                 if (clicked && allowed)
                 {
-                    issue(new PlaceBuildingCommand(_player, BuildingType.Barracks, spot));
-                    _placing = false;
+                    issue(new PlaceBuildingCommand(_player, type, spot));
+                    _placing = null;
                 }
             }
             else
             {
                 _buildings.Ghost(null, 0, false);
             }
-            if (cancel) _placing = false;
+            if (cancel) _placing = null;
             return true;
         }
 
-        /// <summary>Screen rectangle of a button, in GUI coordinates: 0 is the barracks, then the unit types.</summary>
+        /// <summary>Screen rectangle of a button, in GUI coordinates, counted from the top.</summary>
         public static Rect ButtonRect(int index) => new Rect(Screen.width - Width - Margin,
             Screen.height - Margin - Row * (Buttons - index), Width, Row - 3f);
 
@@ -96,6 +117,30 @@ namespace RTS.Client
             for (var i = 0; i < Buttons; i++)
                 if (ButtonRect(i).Contains(point)) return i;
             return -1;
+        }
+
+        void Toggle(BuildingType type) => _placing = _placing == type ? (BuildingType?)null : type;
+
+        // Where the ground is taken and where it could be.
+        void ShowRanges()
+        {
+            for (var i = 0; i < _world.BuildingCount; i++)
+            {
+                var building = _world.Building(i);
+                var radius = _rules.Economy.RadiusOf(building.Type);
+                if (radius > 0f && building.Health > 0f && building.Built)
+                    _buildings.Range(building.Position, radius, building.Owner);
+            }
+        }
+
+        Numerics.Vector2 NearbySite(Numerics.Vector2 spot)
+        {
+            for (var i = 0; i < _world.SiteCount; i++)
+            {
+                var site = _world.Site(i);
+                if (Numerics.Vector2.Distance(site, spot) <= EconomyRules.SiteSnapMetres) return site;
+            }
+            return spot;
         }
 
         int FreeTrainer(UnitType unit)
@@ -129,16 +174,21 @@ namespace RTS.Client
 
             var top = ButtonRect(0).y - Row;
             GUI.Label(new Rect(ButtonRect(0).x, top, Width, 20f), $"Supply {(int)supply}");
-            var cost = _rules.Economy[BuildingType.Barracks].Cost;
-            GUI.enabled = supply >= cost;
-            GUI.Box(ButtonRect(0), _placing ? "Choose a spot near your main building" : $"Q  Barracks ({cost})");
-            for (var type = 0; type < Names.Length; type++)
+            for (var i = 0; i < Buildable.Length; i++)
             {
+                var type = Buildable[i];
+                var cost = _rules.Economy[type].Cost;
+                GUI.enabled = supply >= cost;
+                GUI.Box(ButtonRect(i), _placing == type ? BuildHints[i] : $"{BuildKeys[i]}  {type} ({cost})");
+            }
+            for (var i = 0; i < Units.Length; i++)
+            {
+                var type = (int)Units[i];
                 var unit = _rules.Units[type];
-                var trainer = FreeTrainer((UnitType)type);
+                var trainer = FreeTrainer(Units[i]);
                 GUI.enabled = trainer >= 0 && supply >= unit.Cost &&
                     _world.Building(trainer).Queued < _rules.Economy.MaxQueue;
-                GUI.Box(ButtonRect(type + 1), $"{Keys[type]}  {Names[type]} ({unit.Cost})");
+                GUI.Box(ButtonRect(Buildable.Length + i), $"{Keys[type]}  {Names[type]} ({unit.Cost})");
             }
             GUI.enabled = true;
 
