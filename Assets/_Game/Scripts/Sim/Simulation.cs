@@ -165,8 +165,8 @@ namespace RTS.Sim
             squad.HasArrivalFacing = command.Facing.HasValue && command.Facing.Value.LengthSquared() > 0.0001f;
             if (squad.HasArrivalFacing) squad.ArrivalFacing = Vector2.Normalize(command.Facing.Value);
 
-            var width = Formation.Width(squad.Formation, squad.SoldierCount, MovementSettings.Spacing);
-            _pathfinder.Find(squad.Position, command.Destination, width * 0.5f + 0.5f, squad.Path);
+            SquadRoute.Find(_pathfinder, squad.Position, command.Destination, squad.Formation, squad.SoldierCount,
+                squad.Path);
             squad.PathIndex = 0;
             squad.Destination = squad.Path.Count > 0 ? squad.Path[squad.Path.Count - 1] : squad.Position;
             squad.TrailCount = 0;

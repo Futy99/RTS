@@ -13,12 +13,14 @@ user decides something, and before a context reset. History belongs in git and t
 | 3–6 | Not started |
 
 - Branch: `phase-1-movement` (contains Phase 0 too). `main` is still the initial commit; nothing merged.
-- 44 EditMode tests pass. Performance numbers are in `performance.md`.
+- Order formation preview (ghosts and facing arrows) is built; the user hasn't tried it yet.
+- 49 EditMode tests pass. Performance numbers are in `performance.md`.
 
 ## Next step
 
-Write the Phase 2 plan in `superpowers/plans/`. Read spec §4.3 and §8, and GDD §8–9. Check `BACKLOG.md` for
-items that fit the phase.
+Get the user's review of the Phase 2 plan draft
+(`~/.claude/plans/43138920-0bd0-47f6-9f53-e87f72953620-drafts/plan-for-review.md`). Don't start Phase 2 until
+they say so; then write the detailed plan in `superpowers/plans/`.
 
 ## Decisions
 

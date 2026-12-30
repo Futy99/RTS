@@ -373,6 +373,7 @@ GameObject:
   - component: {fileID: 1198900236}
   - component: {fileID: 1198900235}
   - component: {fileID: 1198900234}
+  - component: {fileID: 1198900237}
   m_Layer: 0
   m_Name: Match
   m_TagString: Untagged
@@ -395,6 +396,7 @@ MonoBehaviour:
   _renderer: {fileID: 1198900232}
   _mapView: {fileID: 1198900236}
   _selectionBox: {fileID: 1198900235}
+  _orderPreview: {fileID: 1198900237}
   _map: {fileID: 11400000, guid: 5a4de0de9aef5f8408d5b1abb089be0e, type: 2}
   _camera: {fileID: 1199287895}
   _seed: 1
@@ -470,6 +472,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RTS.Client::RTS.Client.MapView
   _blockedMaterial: {fileID: 2100000, guid: 8f818b8c1d579c442a8b11be1751b21f, type: 2}
+--- !u!114 &1198900237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 666c82cbb0fbabb43ba62f4d2bed324b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RTS.Client::RTS.Client.OrderPreviewView
+  _material: {fileID: 2100000, guid: 751e9c25ea3d20a45b7500a550f8ef3f, type: 2}
 --- !u!1 &1199287894
 GameObject:
   m_ObjectHideFlags: 0

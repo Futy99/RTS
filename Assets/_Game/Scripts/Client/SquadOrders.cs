@@ -15,16 +15,30 @@ namespace RTS.Client
     {
         const float DragPixels = 6f;
         const float PickPixels = 30f;
+        const float PreviewHold = 0.6f;
+        const float PreviewFade = 0.6f;
 
         readonly List<SquadId> _picked = new List<SquadId>();
-        readonly List<float> _widths = new List<float>();
-        readonly List<Numerics.Vector2> _destinations = new List<Numerics.Vector2>();
+        readonly List<PlannedMove> _moves = new List<PlannedMove>();
+        readonly List<Numerics.Vector2> _ghosts = new List<Numerics.Vector2>();
+        readonly List<PreviewArrow> _arrows = new List<PreviewArrow>();
+        readonly OrderPlanner _planner;
         Vector2 _selectStart;
         Vector2 _orderStart;
         bool _selecting;
         bool _ordering;
+        float _previewAge = float.MaxValue;
+
+        public SquadOrders(OrderPlanner planner) => _planner = planner;
 
         public Selection Selection { get; } = new Selection();
+
+        /// <summary>Where the soldiers will stand, for the order being given or just given.</summary>
+        public IReadOnlyList<Numerics.Vector2> Ghosts => _ghosts;
+        public IReadOnlyList<PreviewArrow> Arrows => _arrows;
+
+        /// <summary>1 while the button is held, then fades to 0.</summary>
+        public float PreviewAlpha => Mathf.Clamp01((PreviewHold + PreviewFade - _previewAge) / PreviewFade);
 
         /// <summary>The selection rectangle being dragged, in screen pixels.</summary>
         public Rect? DragRect { get; private set; }
@@ -33,6 +47,7 @@ namespace RTS.Client
         {
             var mouse = Mouse.current;
             var keyboard = Keyboard.current;
+            if (!_ordering) _previewAge += Time.unscaledDeltaTime;
             if (keyboard != null) PollKeys(keyboard, player, issue);
             if (mouse == null) return;
 
@@ -68,11 +83,17 @@ namespace RTS.Client
                 _ordering = true;
                 _orderStart = pointer;
             }
-            if (_ordering && mouse.rightButton.wasReleasedThisFrame)
-            {
-                _ordering = false;
-                Order(camera, world, player, pointer, issue);
-            }
+            if (!_ordering) return;
+
+            var released = mouse.rightButton.wasReleasedThisFrame;
+            Plan(camera, world, pointer);
+            _planner.Preview(world, _moves, _ghosts, _arrows);
+            _previewAge = 0f;
+            if (!released) return;
+
+            _ordering = false;
+            foreach (var move in _moves)
+                issue(new MoveSquadCommand(player, move.Squad, move.Destination, move.Facing));
         }
 
         void PollKeys(Keyboard keyboard, PlayerId player, Action<Command> issue)
@@ -94,42 +115,15 @@ namespace RTS.Client
                 issue(new SetFormationCommand(player, squad, formation.Value));
         }
 
-        void Order(Camera camera, IWorldView world, PlayerId player, Vector2 release, Action<Command> issue)
+        // Plans from where the right button went down to where the pointer is now.
+        void Plan(Camera camera, IWorldView world, Vector2 pointer)
         {
-            var count = Selection.Current.Count;
-            if (count == 0 || !GroundPoint(camera, _orderStart, out var target)) return;
-
-            Numerics.Vector2? ordered = null;
-            if (Vector2.Distance(_orderStart, release) >= DragPixels && GroundPoint(camera, release, out var toward)
-                && Numerics.Vector2.DistanceSquared(target, toward) > 0.25f)
-                ordered = Numerics.Vector2.Normalize(toward - target);
-
-            var centre = Numerics.Vector2.Zero;
-            foreach (var id in Selection.Current) centre += world.Squad(id.Value).Position;
-            centre /= count;
-
-            var travel = target - centre;
-            var facing = ordered ?? (travel.LengthSquared() > 0.25f
-                ? Numerics.Vector2.Normalize(travel)
-                : world.Squad(Selection.Current[0].Value).Facing);
-
-            // Keep the squads' current left-to-right order so their paths don't cross.
-            var right = new Numerics.Vector2(facing.Y, -facing.X);
-            _picked.Clear();
-            _picked.AddRange(Selection.Current);
-            _picked.Sort((a, b) => Numerics.Vector2.Dot(world.Squad(a.Value).Position, right)
-                .CompareTo(Numerics.Vector2.Dot(world.Squad(b.Value).Position, right)));
-
-            _widths.Clear();
-            foreach (var id in _picked)
-            {
-                var squad = world.Squad(id.Value);
-                _widths.Add(Formation.Width(squad.Formation, squad.SoldierCount, MovementSettings.Spacing));
-            }
-            OrderLayout.Destinations(target, facing, _widths, _destinations);
-
-            for (var i = 0; i < _picked.Count; i++)
-                issue(new MoveSquadCommand(player, _picked[i], _destinations[i], count > 1 ? facing : ordered));
+            _moves.Clear();
+            if (!GroundPoint(camera, _orderStart, out var target)) return;
+            Numerics.Vector2? toward = null;
+            if (Vector2.Distance(_orderStart, pointer) >= DragPixels && GroundPoint(camera, pointer, out var point))
+                toward = point;
+            _planner.Plan(world, Selection.Current, target, toward, _moves);
         }
 
         static bool GroundPoint(Camera camera, Vector2 screen, out Numerics.Vector2 point)

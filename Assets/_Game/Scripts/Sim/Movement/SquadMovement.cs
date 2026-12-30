@@ -68,8 +68,6 @@ namespace RTS.Sim
 
         void LayOutSlots(SquadData squad)
         {
-            var spacing = Formation.Spacing(squad.Formation, MovementSettings.Spacing);
-
             // Fit the narrowest spot here or just ahead, so the squad forms a column before a gap.
             var clearance = _grid.Clearance(squad.Position);
             if (squad.Moving)
@@ -80,15 +78,11 @@ namespace RTS.Sim
                 for (var d = 1f; d <= Math.Min(4f, length); d += 1f)
                     clearance = Math.Min(clearance, _grid.Clearance(squad.Position + ahead * d));
             }
-            squad.MaxColumns = Math.Max(1, (int)(2f * clearance / spacing) + 1);
+            squad.MaxColumns = SquadRoute.Columns(clearance, squad.Formation);
 
-            var right = new Vector2(squad.Facing.Y, -squad.Facing.X);
             for (var i = 0; i < squad.SoldierCount; i++)
-            {
-                var local = Formation.Slot(squad.Formation, i, squad.SoldierCount, squad.MaxColumns,
-                    MovementSettings.Spacing);
-                _state.Slots[squad.FirstSoldier + i] = squad.Position + right * local.X + squad.Facing * local.Y;
-            }
+                _state.Slots[squad.FirstSoldier + i] = SquadRoute.Slot(squad.Position, squad.Facing, squad.Formation,
+                    i, squad.SoldierCount, squad.MaxColumns);
         }
 
         bool IsLagging(SquadData squad)

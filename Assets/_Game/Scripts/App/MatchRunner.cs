@@ -16,6 +16,7 @@ namespace RTS.App
         [SerializeField] SoldierRenderer _renderer;
         [SerializeField] MapView _mapView;
         [SerializeField] SelectionBox _selectionBox;
+        [SerializeField] OrderPreviewView _orderPreview;
         [SerializeField] MapAsset _map;
         [SerializeField] Camera _camera;
         [SerializeField] uint _seed = 1;
@@ -35,7 +36,7 @@ namespace RTS.App
             var map = _map.ToDefinition();
             Simulation = new Simulation(_seed, map);
             _mapView.Build(map);
-            _orders = new SquadOrders();
+            _orders = new SquadOrders(new OrderPlanner(new NavGrid(map)));
             SpawnArmies();
             Simulation.Step();
         }
@@ -68,6 +69,7 @@ namespace RTS.App
         {
             _orders.Poll(_camera, Simulation, _localPlayer, Simulation.Enqueue);
             _selectionBox.Rect = _orders.DragRect;
+            _orderPreview.Draw(_orders.Ghosts, _orders.Arrows, _orders.PreviewAlpha);
 
             _accumulator += Time.deltaTime;
             for (var i = 0; i < MaxTicksPerFrame && _accumulator >= Simulation.TickSeconds; i++)
