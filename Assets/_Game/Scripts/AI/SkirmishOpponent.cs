@@ -21,6 +21,8 @@ namespace RTS.AI
         const float PreferenceMetres = 15f;
         const float OutpostFromSite = 8f;
         const int SquadsBeforeSaving = 2;
+        const float GuardedMetres = 20f; // a wagon this near its main building is left alone
+        const float RaidMetres = 60f;
 
         static readonly UnitType[] Rotation =
             { UnitType.Spearmen, UnitType.Swordsmen, UnitType.Archers, UnitType.Cavalry };
@@ -54,7 +56,8 @@ namespace RTS.AI
                 })
                 : 0f;
             // The view still shows the Supply a placement is about to take, so recruiting waits a turn.
-            if (hasBarracks && !placed) Recruit(world, barracks, saving, issue);
+            var traded = hasBarracks && !placed && Trade(world, saving, issue);
+            if (hasBarracks && !placed && !traded) Recruit(world, barracks, saving, issue);
             Construct(world, home, issue);
             Command(world, world.Building(home).Position, issue);
         }
@@ -259,6 +262,57 @@ namespace RTS.AI
             };
         }
 
+        // Buys a wagon when there is Supply to spare for one.
+        bool Trade(IWorldView world, float saving, Action<Command> issue)
+        {
+            if (Army(world) < SquadsBeforeSaving ||
+                world.Supply(_player) < _rules.Economy.WagonCost + saving) return false;
+            for (var i = 0; i < world.BuildingCount; i++)
+            {
+                if (!world.CanBuyWagon(_player, i)) continue;
+                issue(new BuyWagonCommand(_player, i));
+                return true;
+            }
+            return false;
+        }
+
+        // With nothing else to do, cavalry goes after wagons that are out on their own.
+        void Raid(IWorldView world, Action<Command> issue)
+        {
+            for (var s = 0; s < world.SquadCount; s++)
+            {
+                var squad = world.Squad(s);
+                if (squad.Owner.Equals(_player) && squad.Type == UnitType.Cavalry && squad.Alive > 0 &&
+                    !squad.Fighting)
+                    Wagons(world, squad, issue);
+            }
+        }
+
+        // True if the squad is after a wagon, or has just been sent after one.
+        bool Wagons(IWorldView world, SquadState squad, Action<Command> issue)
+        {
+            if (squad.TargetWagon >= 0) return true;
+            var guarded = FindBuilding(world, BuildingType.Main, false, out var theirs);
+            var main = guarded ? world.Building(theirs).Position : default;
+            var prey = -1;
+            var best = float.MaxValue;
+            for (var w = 0; w < world.WagonCount; w++)
+            {
+                var wagon = world.Wagon(w);
+                if (wagon.Owner.Equals(_player) || wagon.Health <= 0f) continue;
+                var distance = Vector2.Distance(squad.Position, wagon.Position);
+                // Anything close is fair game; cavalry also rides out to the exposed ones.
+                var exposed = !guarded || Vector2.Distance(main, wagon.Position) > GuardedMetres;
+                var reach = squad.Type == UnitType.Cavalry && exposed ? RaidMetres : EngageMetres;
+                if (distance > reach || distance >= best) continue;
+                prey = w;
+                best = distance;
+            }
+            if (prey < 0) return false;
+            issue(new AttackWagonCommand(_player, squad.Id, prey));
+            return true;
+        }
+
         void Command(IWorldView world, Vector2 home, Action<Command> issue)
         {
             var mine = 0;
@@ -272,7 +326,11 @@ namespace RTS.AI
             }
             if (mine >= AttackSquads && world.Tick >= FirstAttackTick) _attacking = true;
             else if (mine <= RetreatSquads) _attacking = false;
-            if (!threatened && !_attacking) return;
+            if (!threatened && !_attacking)
+            {
+                Raid(world, issue);
+                return;
+            }
 
             var objective = Objective(world, home);
             for (var s = 0; s < world.SquadCount; s++)
@@ -286,6 +344,9 @@ namespace RTS.AI
                 if (enemy >= 0)
                 {
                     if (enemy != squad.Target) issue(new AttackSquadCommand(_player, squad.Id, new SquadId(enemy)));
+                }
+                else if (Wagons(world, squad, issue))
+                {
                 }
                 else if (objective >= 0 && squad.TargetBuilding != objective)
                 {

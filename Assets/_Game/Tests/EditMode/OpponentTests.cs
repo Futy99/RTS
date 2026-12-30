@@ -131,5 +131,56 @@ namespace RTS.Tests
             Assert.AreEqual(0f, sim.Building(outpost).Health);
             Assert.AreEqual(sim.Building(main).MaxHealth, sim.Building(main).Health, "the outpost came first");
         }
+
+        [Test]
+        public void Opponent_BuysAndReplacesWagons()
+        {
+            var sim = Match(1, Red);
+            var opponent = new SkirmishOpponent(Red);
+            Play(sim, 4f, opponent);
+            Assert.Greater(sim.WagonCount, 0, "bought");
+            var bought = sim.WagonCount;
+
+            // Archers beside its road, sent after a wagon.
+            sim.Enqueue(new SpawnSquadCommand(Blue, new Vector2(12f, 55f), new Vector2(-1f, 0f), 100, UnitType.Archers));
+            sim.Step();
+            sim.Enqueue(new AttackWagonCommand(Blue, new SquadId(sim.SquadCount - 1), bought - 1));
+            Play(sim, 3f, opponent);
+
+            var lost = false;
+            for (var w = 0; w < bought; w++) lost |= sim.Wagon(w).Health <= 0f;
+            Assert.IsTrue(lost, "lost one");
+            var replaced = false;
+            for (var w = bought; w < sim.WagonCount; w++) replaced |= sim.Wagon(w).Health > 0f;
+            Assert.IsTrue(replaced);
+            Assert.AreEqual(0, sim.RejectedCommands);
+        }
+
+        [Test]
+        public void Opponent_RaidsExposedWagon()
+        {
+            var sim = Match(1, Red);
+            sim.Enqueue(new SpawnBuildingCommand(Blue, BuildingType.Main, new Vector2(0f, -45f)));
+            sim.Enqueue(new SpawnBuildingCommand(Blue, BuildingType.Outpost, new Vector2(-24f, -8f)));
+            sim.Step();
+            sim.Enqueue(new BuyWagonCommand(Blue, sim.BuildingCount - 1));
+            sim.Enqueue(new SpawnSquadCommand(Red, new Vector2(-10f, 0f), new Vector2(0f, -1f), 12, UnitType.Cavalry));
+            sim.Step();
+            Assert.AreEqual(1, sim.WagonCount);
+
+            var opponent = new SkirmishOpponent(Red);
+            var raids = 0;
+            for (var t = 0; t < 60 * Simulation.TicksPerSecond; t++)
+            {
+                opponent.Think(sim, command =>
+                {
+                    if (command is AttackWagonCommand) raids++;
+                    sim.Enqueue(command);
+                });
+                sim.Step();
+            }
+            Assert.Greater(raids, 0);
+            Assert.Less(sim.Wagon(0).Health, sim.Wagon(0).MaxHealth);
+        }
     }
 }
