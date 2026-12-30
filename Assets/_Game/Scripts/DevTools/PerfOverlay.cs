@@ -43,8 +43,6 @@ namespace RTS.DevTools
             if (flag >= 0 && flag + 1 < arguments.Length)
             {
                 _benchmarkFile = arguments[flag + 1];
-                QualitySettings.vSyncCount = 0;
-                Application.targetFrameRate = -1;
                 Application.runInBackground = true;
             }
             _runner.Ticked += OnTicked;

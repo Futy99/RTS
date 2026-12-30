@@ -25,5 +25,3 @@ Things to do later that aren't in the current plan. Remove an item when it ships
 - Proper in-game menus for buildings and units, and a settings menu including graphics.
 - Art and effects, after the systems.
 - Maps will be generated and much bigger (spec Phase 5); the current map is only a prototype.
-- The test build makes the PC fans very loud. Likely cause: the build has no frame cap (VSync is off in the `PC`
-  quality level and only the Editor is capped). Also check how efficiently it runs.

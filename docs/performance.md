@@ -12,7 +12,8 @@
 This machine is well above a likely minimum spec. A pass here does not show the game runs on weaker PCs, so
 results should keep large headroom, and a weaker setup must be tested before Early Access.
 
-Measure in a player build, not the Editor. The Editor's 120 FPS cap does not apply to builds.
+Measure in a player build, not the Editor. Builds are capped at 120 FPS too; add `-uncapped` to measure frame
+times without the cap. CPU and GPU times stay meaningful either way.
 
 ## Phase 1 results (2026-12-30)
 

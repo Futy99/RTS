@@ -74,7 +74,8 @@ Build with `unity command build run` (it takes `--options '["DetailedBuildReport
 ## Working with the user
 
 - Work directly in the open Unity Editor through the pipeline, and get to something they can try.
-- Play Mode in the Editor is capped at 120 FPS at their request (`PlayModeFrameCap`); builds are not.
+- Play Mode and player builds (benchmarks too) are capped at 120 FPS at their request (`PlayModeFrameCap`,
+  `PlayerFrameCap`); `-uncapped` lifts it in a build for measurements.
 - They reset context regularly: leave `docs/PROGRESS.md` accurate at the end of each task.
 
 ## Driving the Editor: gotchas

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RTS.Editor
 {
     /// <summary>Caps Play Mode in the Editor so an uncapped loop doesn't run the GPU flat out.
-    /// Builds are unaffected, so performance is still measured there.</summary>
+    /// Player builds are capped by RTS.App.PlayerFrameCap.</summary>
     [InitializeOnLoad]
     static class PlayModeFrameCap
     {
