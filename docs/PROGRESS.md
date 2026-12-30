@@ -11,24 +11,22 @@ user decides something, and before a context reset. History belongs in git and t
 | 1 Movement and rendering | Done; the user tried it and said everything seems OK |
 | 2 Combat (fun gate) | Done; the user accepted it "for now" and said to go on |
 | 3 MVP skirmish | Built. The user played it: "a start", not entertaining yet; keep building systems |
-| 4 Economy and logistics | Slice 1, step 1 (builders, outposts, depots) built; the user has not tried it |
+| 4 Economy and logistics | Slice 1 built (builders, outposts, depots, roads, wagons); the user has not tried it |
 | 5–6 | Not started |
 
 - Branch: `phase-4-building` (contains Phases 0–3). `main` is still the initial commit; nothing merged.
-- 122 EditMode tests pass. Performance and match lengths are in `performance.md`.
-- A match: builders put up a barracks, outposts and depots; recruit; destroy the enemy main building. Keys: `Q`
-  barracks, `E` outpost, `I` depot, `O` builders, right click a foundation with builders to work on it.
-  Computer against computer: 4–9 min.
-- Playtest build: `Builds/RTS-playtest.zip` (not in git; rebuild after changes).
+- 147 EditMode tests pass. Performance is in `performance.md`.
+- A match: builders put up a barracks, outposts and depots; buy wagons and recruit; destroy the enemy main
+  building. Keys: `Q` barracks, `E` outpost, `I` depot, `O` builders, `P` wagon; right click a foundation with
+  builders to work on it, or an enemy wagon to raid it.
 - No independent code review of Phases 2–4 (self-review only).
 
 ## Next step
 
-**The user tries step 1.** Then write the plan for step 2 (roads and trade wagons) from
-`superpowers/specs/2026-12-30-economy-logistics-design.md`. They ran step 1 in one session, without subagents.
+**The user tries slice 1** (both steps). After that, their feedback, or slice 2 (zone capture and Victory
+Points), which needs a design first. Step 2 was built in one session, without subagents.
 
-- `ProjectSettings/ProjectSettings.asset` and `ProjectSettings/Packages/com.unity.dedicated-server` show as
-  changed; not from this work, left uncommitted.
+- `ProjectSettings/Packages/com.unity.dedicated-server` shows as untracked; not from this work, left alone.
 - A test must never loop without a limit: it freezes the open Editor.
 - The two-process replication spike (throwaway, end of Phase 3 in spec §8) is still not done.
 
@@ -53,3 +51,7 @@ user decides something, and before a context reset. History belongs in git and t
 - Squads all decide on the same tick; staggering them favoured one side in mirror fights.
 - Step 1: depot sites at (±16,±36), (±35,∓15), (±32,±10); only a depot may be built on or beside a site.
 - Step 1: the computer opponent expands only on its own half, and saves for it once it has two squads.
+- Step 2: a wagon is hit from 1.5 m beyond normal reach and takes a quarter of arrow damage (a volley of 20
+  archers would otherwise destroy it at once). Both are in the rules asset.
+- Step 2: a squad sent after a wagon shoots it before nearer soldiers; melee squads ride to where it will be.
+- Step 2: the computer opponent raids with cavalry when a wagon is more than 20 m from its main building.

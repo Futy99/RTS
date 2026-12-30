@@ -23,7 +23,7 @@ Current state and next step (keep it up to date; later items go in `docs/BACKLOG
 
 ## Project state
 
-Unity **6000.7.1f1** with URP. Game code lives in `Assets/_Game/`; open `Assets/_Game/Scenes/Battle.unity` to play. A 1v1 skirmish works: Supply, builders, barracks, outposts, depots on resource sites, recruitment, a computer opponent and victory. `Assets/_Spike/` is throwaway. `SampleScene`, `Assets/TutorialInfo/` and `Assets/Readme.asset` are template leftovers.
+Unity **6000.7.1f1** with URP. Game code lives in `Assets/_Game/`; open `Assets/_Game/Scenes/Battle.unity` to play. A 1v1 skirmish works: Supply, builders, barracks, outposts, depots on resource sites, roads and trade wagons, recruitment, a computer opponent and victory. `Assets/_Spike/` is throwaway. `SampleScene`, `Assets/TutorialInfo/` and `Assets/Readme.asset` are template leftovers.
 
 ## Code architecture
 

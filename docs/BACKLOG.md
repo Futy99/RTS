@@ -20,6 +20,9 @@ Things to do later that aren't in the current plan. Remove an item when it ships
   cause before using computer matches to judge balance.
 - The computer opponent rebuilds a lost outpost at once, however contested (up to 18 outposts in one match).
 - A depot that has lost its range looks the same as a paying one.
+- Cavalry the computer opponent sent raiding stays out afterwards instead of coming home.
+- A destroyed wagon just vanishes: no wreck or effect.
+- A squad already chasing a wagon is slow to catch it: it is no faster than the wagon unless mounted.
 - Very large battles still have one-off slow ticks (26 ms at 1,000 soldiers).
 
 ## From the user's first playtest (2026-12-30)

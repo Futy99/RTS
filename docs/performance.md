@@ -87,3 +87,14 @@ Frame times sit at the 8.3 ms pacing noted above.
 
 Match length, ten headless matches between two computer players: 4.2–8.8 min. On the same map without resource
 sites: 2.4–3.1 min. Player 0 (south) won 9 of 10 with sites and 8 of 10 without.
+
+## Phase 4 step 2 results (2026-12-30)
+
+Same method as Phase 2, with roads and wagons in the game.
+
+| Soldiers | Frame p95 | Frame max | CPU p95 | GPU p95 | Tick p95 | Tick max |
+|---|---|---|---|---|---|---|
+| 244 | 8.3 ms | 11 ms | 1.3 ms | 1.0 ms | 0.54 ms | 8.7 ms |
+| 1044 | 8.4 ms | 31 ms | 3.0 ms | 1.3 ms | 2.4 ms | 30 ms |
+
+**Budgets at 200+ soldiers (frame p95 ≤ 16.6 ms, tick p95 ≤ 4 ms): met.**
