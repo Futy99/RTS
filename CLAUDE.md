@@ -56,3 +56,7 @@ unity build . --target StandaloneWindows64 --output Builds/RTS.exe
 - **Two render pipeline configurations**: `Assets/Settings/` has `PC_*` and `Mobile_*` URP asset/renderer pairs, matching the `PC` and `Mobile` quality levels. A rendering change (e.g. a renderer feature) usually has to be made in both.
 - The test framework is a transitive package dependency. Tests are in `Assets/_Game/Tests/EditMode` and can only reference code that has an `.asmdef`.
 - Assets are serialized as text and line endings are LF. Commit each asset together with its `.meta` file, and prefer Editor commands over hand-editing scene, prefab or asset YAML.
+
+## Git
+
+Commit finished work without asking. Subject line: `feat:` or `fix:` followed by exactly five words describing the change.
