@@ -22,9 +22,14 @@ user decides something, and before a context reset. History belongs in git and t
 
 ## Next step
 
-The user plays a match. Then, when they say so: the two-process replication spike (throwaway, spec §8) and the
-Phase 4 design. Phase 4 needs decisions M9–M15 (spec §6.2) first. The user wrote "continue with phase 4"
-while Phase 3 wasn't built yet; Phase 3 was done first because Phase 4 builds on it.
+**Phase 4 design, by asking the user questions** (they asked for this on 2026-12-30, before clearing context).
+Use the brainstorming skill; one question at a time, design only, no code until they approve it.
+
+- Read spec §8 (Phase 4) and the open decisions M9–M15 in §6.2, plus GDD §4–7 and §18 in `../design.txt`.
+- M10 (what an outpost is) comes first: workers, roads, wagons and build areas all hang on it.
+- Phase 4 is large. Propose splitting it (e.g. economy and logistics, then territory and VP, then fog and walls).
+- They haven't played a Phase 3 match yet; ask whether they have, since it may change priorities.
+- The two-process replication spike (throwaway, end of Phase 3 in spec §8) is still not done.
 
 ## Decisions
 
