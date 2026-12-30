@@ -11,6 +11,7 @@ namespace RTS.Sim
         public float BuildRadius = 22f; // from your main building
         public float OutpostRadius = 15f;
         public int MaxQueue = 5;
+        public float DepotIncomePerSecond = 3f; // per finished depot inside your range
 
         /// <summary>Indexed by <see cref="BuildingType"/>.</summary>
         public BuildingDefinition[] Buildings =
@@ -18,6 +19,7 @@ namespace RTS.Sim
             new BuildingDefinition { Size = 6, Health = 4000f, Cost = 0f, BuildSeconds = 0f },
             new BuildingDefinition(),
             new BuildingDefinition { Size = 4, Health = 1500f, Cost = 150f, BuildSeconds = 25f },
+            new BuildingDefinition { Size = 4, Health = 800f, Cost = 150f, BuildSeconds = 20f },
         };
 
         /// <summary>How far a finished building of this type opens the ground to its owner.</summary>

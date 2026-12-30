@@ -10,6 +10,8 @@ namespace RTS.Content
         [SerializeField] int _width = 128;
         [SerializeField] int _height = 128;
         [SerializeField] RectInt[] _blocked = System.Array.Empty<RectInt>();
+        [Tooltip("Resource sites, in metres from the centre of the map.")]
+        [SerializeField] Vector2[] _sites = System.Array.Empty<Vector2>();
 
         public MapDefinition ToDefinition()
         {
@@ -20,7 +22,8 @@ namespace RTS.Content
                 for (var x = Mathf.Max(0, rect.xMin); x < Mathf.Min(_width, rect.xMax); x++)
                     cells[y * _width + x] = true;
             }
-            return new MapDefinition(_width, _height, cells);
+            return new MapDefinition(_width, _height, cells,
+                System.Array.ConvertAll(_sites, site => new System.Numerics.Vector2(site.x, site.y)));
         }
     }
 }

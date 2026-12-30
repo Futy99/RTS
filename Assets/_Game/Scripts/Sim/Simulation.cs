@@ -30,6 +30,7 @@ namespace RTS.Sim
         readonly List<LoggedCommand> _log = new List<LoggedCommand>();
         readonly SimState _state = new SimState();
         readonly NavGrid _grid;
+        readonly IReadOnlyList<Vector2> _sites;
         readonly Pathfinder _pathfinder;
         readonly SpatialHash _hash;
         readonly Engagement _engagement;
@@ -50,6 +51,7 @@ namespace RTS.Sim
             _random = new SimRandom(seed);
             _rules = rules ?? new CombatRules();
             _grid = new NavGrid(map);
+            _sites = map.Sites;
             _pathfinder = new Pathfinder(_grid);
             _hash = new SpatialHash(map.Width, map.Height);
             _engagement = new Engagement(_state, _rules, _grid, _pathfinder);
@@ -58,8 +60,8 @@ namespace RTS.Sim
             _melee = new Melee(_state, _rules, _hash, _random);
             _archery = new Archery(_state, _rules, _random);
             _casualties = new Casualties(_state);
-            _construction = new Construction(_state, _rules, _grid, _pathfinder);
-            _production = new Production(_state, _rules);
+            _construction = new Construction(_state, _rules, _grid, _pathfinder, map.Sites);
+            _production = new Production(_state, _rules, _construction);
             _siege = new Siege(_state, _rules, _construction);
         }
 
@@ -85,6 +87,8 @@ namespace RTS.Sim
                 squad.Order == SquadOrder.Raze || squad.Order == SquadOrder.Build ? squad.TargetBuilding : -1);
         }
 
+        public int SiteCount => _sites.Count;
+        public Vector2 Site(int index) => _sites[index];
         public int BuildingCount => _state.Buildings.Count;
         public int Winner => _state.Winner;
         public float Supply(PlayerId player) => _state.Supply[player.Value];

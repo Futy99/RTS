@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Numerics;
 
 namespace RTS.Sim
 {
@@ -9,14 +11,17 @@ namespace RTS.Sim
 
         public int Width { get; }
         public int Height { get; }
+        /// <summary>Where resource depots can stand.</summary>
+        public IReadOnlyList<Vector2> Sites { get; }
 
-        public MapDefinition(int width, int height, bool[] blocked)
+        public MapDefinition(int width, int height, bool[] blocked, Vector2[] sites = null)
         {
             if (width < 1 || height < 1 || blocked.Length != width * height)
                 throw new ArgumentException("Blocked cells don't match the map size.");
             Width = width;
             Height = height;
             _blocked = (bool[])blocked.Clone();
+            Sites = sites == null ? Array.Empty<Vector2>() : (Vector2[])sites.Clone();
         }
 
         public bool IsBlocked(int x, int y) => x < 0 || y < 0 || x >= Width || y >= Height || _blocked[y * Width + x];

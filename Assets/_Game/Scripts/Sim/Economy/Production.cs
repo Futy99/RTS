@@ -11,11 +11,13 @@ namespace RTS.Sim
 
         readonly SimState _state;
         readonly CombatRules _rules;
+        readonly Construction _construction;
 
-        public Production(SimState state, CombatRules rules)
+        public Production(SimState state, CombatRules rules, Construction construction)
         {
             _state = state;
             _rules = rules;
+            _construction = construction;
         }
 
         public bool TryRecruit(RecruitCommand command)
@@ -43,6 +45,9 @@ namespace RTS.Sim
                 if (building.Health <= 0f) continue;
                 if (building.Type == BuildingType.Main)
                     _state.Supply[building.Owner.Value] += _rules.Economy.IncomePerSecond * seconds;
+                else if (building.Type == BuildingType.Depot && building.Progress >= 1f &&
+                    _construction.InRange(building.Owner, building.Centre, true))
+                    _state.Supply[building.Owner.Value] += _rules.Economy.DepotIncomePerSecond * seconds;
                 if (building.Progress < 1f || building.Queue.Count == 0 || --building.TrainTicksLeft > 0) continue;
 
                 var type = building.Queue[0];

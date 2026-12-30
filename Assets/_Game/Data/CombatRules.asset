@@ -146,6 +146,7 @@ MonoBehaviour:
       BuildRadius: 22
       OutpostRadius: 15
       MaxQueue: 5
+      DepotIncomePerSecond: 3
       Buildings:
       - Size: 6
         Health: 4000
@@ -159,3 +160,7 @@ MonoBehaviour:
         Health: 1500
         Cost: 150
         BuildSeconds: 25
+      - Size: 4
+        Health: 800
+        Cost: 150
+        BuildSeconds: 20

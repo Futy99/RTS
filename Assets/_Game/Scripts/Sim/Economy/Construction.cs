@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace RTS.Sim
@@ -7,23 +8,28 @@ namespace RTS.Sim
     internal sealed class Construction
     {
         const float WorkMetres = 3f;
+        const float SnapMetres = 3f;
 
         readonly SimState _state;
         readonly CombatRules _rules;
         readonly NavGrid _grid;
         readonly Pathfinder _pathfinder;
+        readonly IReadOnlyList<Vector2> _sites;
 
-        public Construction(SimState state, CombatRules rules, NavGrid grid, Pathfinder pathfinder)
+        public Construction(SimState state, CombatRules rules, NavGrid grid, Pathfinder pathfinder,
+            IReadOnlyList<Vector2> sites)
         {
             _state = state;
             _rules = rules;
             _grid = grid;
             _pathfinder = pathfinder;
+            _sites = sites;
         }
 
         public bool CanPlace(PlayerId player, BuildingType type, Vector2 position)
         {
-            if ((type != BuildingType.Barracks && type != BuildingType.Outpost) || _state.Winner >= 0) return false;
+            if (type == BuildingType.Main || type > BuildingType.Depot || _state.Winner >= 0) return false;
+            if (type == BuildingType.Depot ? !SnapToSite(ref position) : CoversSite(type, position)) return false;
             var definition = _rules.Economy[type];
             if (_state.Supply[player.Value] < definition.Cost) return false;
             Footprint(definition.Size, position, out var x, out var y, out var centre);
@@ -39,6 +45,7 @@ namespace RTS.Sim
             if (!CanPlace(player, type, position)) return false;
             var definition = _rules.Economy[type];
             _state.Supply[player.Value] -= definition.Cost;
+            if (type == BuildingType.Depot) SnapToSite(ref position);
             Add(player, type, position, false);
             return true;
         }
@@ -46,7 +53,7 @@ namespace RTS.Sim
         /// <summary>A finished, free building for setting a match up.</summary>
         public bool TrySpawn(PlayerId player, BuildingType type, Vector2 position)
         {
-            if (type > BuildingType.Outpost) return false;
+            if (type > BuildingType.Depot) return false;
             var size = _rules.Economy[type].Size;
             Footprint(size, position, out var x, out var y, out _);
             if (!IsFree(x, y, size)) return false;
@@ -137,8 +144,8 @@ namespace RTS.Sim
             return true;
         }
 
-        // Inside a range circle of the player's own buildings, or of anyone else's.
-        bool InRange(PlayerId player, Vector2 point, bool own)
+        /// <summary>Inside a range circle of the player's own buildings, or of anyone else's.</summary>
+        public bool InRange(PlayerId player, Vector2 point, bool own)
         {
             foreach (var building in _state.Buildings)
             {
@@ -148,6 +155,29 @@ namespace RTS.Sim
                     Vector2.DistanceSquared(building.Centre, point) <= radius * radius)
                     return true;
             }
+            return false;
+        }
+
+        // Moves the position onto the resource site next to it, if there is one.
+        bool SnapToSite(ref Vector2 position)
+        {
+            foreach (var site in _sites)
+            {
+                if (Vector2.DistanceSquared(site, position) > SnapMetres * SnapMetres) continue;
+                position = site;
+                return true;
+            }
+            return false;
+        }
+
+        // Would leave no room for a depot and the free metre around it.
+        bool CoversSite(BuildingType type, Vector2 position)
+        {
+            var size = _rules.Economy[type].Size;
+            Footprint(size, position, out _, out _, out var centre);
+            var reach = (size + _rules.Economy[BuildingType.Depot].Size) * 0.5f + 1f;
+            foreach (var site in _sites)
+                if (Math.Abs(site.X - centre.X) < reach && Math.Abs(site.Y - centre.Y) < reach) return true;
             return false;
         }
 

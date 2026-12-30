@@ -95,6 +95,9 @@ namespace RTS.Sim
         bool Alive(int index);
         int SquadOfSoldier(int index);
         SquadState Squad(int index);
+        /// <summary>Resource sites, fixed by the map.</summary>
+        int SiteCount { get; }
+        Vector2 Site(int index);
         /// <summary>Destroyed buildings keep their place.</summary>
         int BuildingCount { get; }
         BuildingState Building(int index);
