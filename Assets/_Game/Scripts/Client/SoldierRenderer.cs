@@ -82,6 +82,8 @@ namespace RTS.Client
 
         public void Draw(IWorldView world, Selection selection, float alpha, float seconds)
         {
+            // A match can start with more soldiers than the arrays hold, before the first Observe.
+            Reserve(world.SoldierCount);
             _time += seconds;
             for (var s = 0; s < world.SquadCount; s++)
             {

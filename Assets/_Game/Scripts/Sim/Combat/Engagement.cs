@@ -161,6 +161,8 @@ namespace RTS.Sim
 
         void GoTo(SquadData squad, Vector2 goal)
         {
+            // Already heading there: searching again every think costs several long paths on one tick.
+            if (squad.Moving && Vector2.DistanceSquared(squad.Path[squad.Path.Count - 1], goal) < 1f) return;
             if (!squad.Moving)
             {
                 squad.TrailCount = 0;
