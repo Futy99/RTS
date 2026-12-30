@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1acb8c18605ba63408d745ed6a475361, type: 3}
+  m_Name: CombatRules
+  m_EditorClassIdentifier: RTS.Content::RTS.Content.RulesAsset
+  _rules:
+    Units:
+    - SquadSize: 20
+      Cost: 100
+      Health: 100
+      Damage: 12
+      HitChance: 0.7
+      AttackSeconds: 1.2
+      Reach: 1.7
+      EngageRadius: 3.5
+      Range: 0
+      ArrowDamage: 0
+      ArrowHitChance: 0.5
+      VolleySeconds: 2.5
+      ArrowDamageTaken: 1
+      SquadSpeed: 4
+      SoldierSpeed: 5.5
+      ChargeBonus: 1
+      VsSpearmen: 1
+      VsSwordsmen: 1
+      VsArchers: 1
+      VsCavalry: 2.2
+    - SquadSize: 20
+      Cost: 120
+      Health: 110
+      Damage: 15
+      HitChance: 0.7
+      AttackSeconds: 1.1
+      Reach: 1.2
+      EngageRadius: 3.5
+      Range: 0
+      ArrowDamage: 0
+      ArrowHitChance: 0.5
+      VolleySeconds: 2.5
+      ArrowDamageTaken: 0.7
+      SquadSpeed: 4
+      SoldierSpeed: 5.5
+      ChargeBonus: 1
+      VsSpearmen: 1.4
+      VsSwordsmen: 1
+      VsArchers: 1
+      VsCavalry: 1
+    - SquadSize: 20
+      Cost: 120
+      Health: 70
+      Damage: 6
+      HitChance: 0.7
+      AttackSeconds: 1.3
+      Reach: 1.1
+      EngageRadius: 1.8
+      Range: 30
+      ArrowDamage: 12
+      ArrowHitChance: 0.5
+      VolleySeconds: 2.5
+      ArrowDamageTaken: 1
+      SquadSpeed: 4.2
+      SoldierSpeed: 5.7
+      ChargeBonus: 1
+      VsSpearmen: 1
+      VsSwordsmen: 1
+      VsArchers: 1
+      VsCavalry: 1
+    - SquadSize: 12
+      Cost: 160
+      Health: 150
+      Damage: 14
+      HitChance: 0.7
+      AttackSeconds: 1.2
+      Reach: 1.4
+      EngageRadius: 3.5
+      Range: 0
+      ArrowDamage: 0
+      ArrowHitChance: 0.5
+      VolleySeconds: 2.5
+      ArrowDamageTaken: 0.8
+      SquadSpeed: 7.5
+      SoldierSpeed: 9.5
+      ChargeBonus: 3
+      VsSpearmen: 1
+      VsSwordsmen: 1.5
+      VsArchers: 1.8
+      VsCavalry: 1
+    FlankDamage: 1.35
+    RearDamage: 1.7
+    ArrowSpeed: 25
+    ChargeRunUp: 6
+    ChargeSeconds: 2
+    ShieldWallArrowDamage: 0.35
+    ShieldWallSpeed: 0.6
+    SpearWallSpeed: 0.5
+    SpearWallVsCavalry: 1.5
+    SpearWallFlankDamage: 1.5
+    DefendSight: 14
+    DefendLeash: 12
+    AggressiveSight: 30
+    AggressiveLeash: 30
+    HoldSoldierLeash: 1.2
+    SoldierLeash: 5

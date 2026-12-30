@@ -66,7 +66,7 @@ namespace RTS.DevTools
             _nextText = Time.unscaledTime + 0.5f;
             _text = $"Soldiers {_runner.Simulation.SoldierCount}   Tick {_runner.Simulation.Tick}\n" +
                     $"Frame p95 {_frames.Percentile(0.95f):0.0} ms\nTick p95 {_ticks.Percentile(0.95f):0.00} ms\n" +
-                    "F3: paths and slots";
+                    "F3: paths, slots and targets";
         }
 
         void OnGUI() => GUI.Label(new Rect(10, 10, 400, 100), _text);
@@ -120,20 +120,27 @@ namespace RTS.DevTools
         {
             var sim = _runner.Simulation;
             for (var i = 0; i < sim.SoldierCount; i++)
-                AddMarker(sim.SlotPosition(i), 0.2f);
+                if (sim.Alive(i)) AddMarker(sim.SlotPosition(i), 0.2f);
             for (var s = 0; s < sim.SquadCount; s++)
             {
-                var from = sim.Squad(s).Position;
+                var squad = sim.Squad(s);
+                if (squad.Target >= 0) AddLine(squad.Position, sim.Squad(squad.Target).Position, 0.15f);
+                var from = squad.Position;
                 for (var p = 0; p < sim.PathLength(s); p++)
                 {
                     var to = sim.PathPoint(s, p);
-                    var steps = (int)System.Numerics.Vector2.Distance(from, to) + 1;
-                    for (var i = 1; i <= steps; i++)
-                        AddMarker(System.Numerics.Vector2.Lerp(from, to, i / (float)steps), 0.4f);
+                    AddLine(from, to, 0.4f);
                     from = to;
                 }
             }
             Flush();
+        }
+
+        void AddLine(System.Numerics.Vector2 from, System.Numerics.Vector2 to, float size)
+        {
+            var steps = (int)System.Numerics.Vector2.Distance(from, to) + 1;
+            for (var i = 1; i <= steps; i++)
+                AddMarker(System.Numerics.Vector2.Lerp(from, to, i / (float)steps), size);
         }
 
         void AddMarker(System.Numerics.Vector2 position, float size)

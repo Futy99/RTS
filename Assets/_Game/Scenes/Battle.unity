@@ -374,6 +374,9 @@ GameObject:
   - component: {fileID: 1198900235}
   - component: {fileID: 1198900234}
   - component: {fileID: 1198900237}
+  - component: {fileID: 1198900240}
+  - component: {fileID: 1198900239}
+  - component: {fileID: 1198900238}
   m_Layer: 0
   m_Name: Match
   m_TagString: Untagged
@@ -394,10 +397,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RTS.App::RTS.App.MatchRunner
   _renderer: {fileID: 1198900232}
+  _arrows: {fileID: 1198900240}
+  _hud: {fileID: 1198900239}
   _mapView: {fileID: 1198900236}
   _selectionBox: {fileID: 1198900235}
   _orderPreview: {fileID: 1198900237}
   _map: {fileID: 11400000, guid: 5a4de0de9aef5f8408d5b1abb089be0e, type: 2}
+  _rules: {fileID: 11400000, guid: 54c51a0ec88b29d4a9175e03e7649475, type: 2}
   _camera: {fileID: 1199287895}
   _seed: 1
 --- !u!114 &1198900232
@@ -485,6 +491,45 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RTS.Client::RTS.Client.OrderPreviewView
   _material: {fileID: 2100000, guid: 751e9c25ea3d20a45b7500a550f8ef3f, type: 2}
+--- !u!114 &1198900238
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0142301ae9091c74eb73c271dc38df7d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RTS.DevTools::RTS.DevTools.BattleControls
+  _runner: {fileID: 1198900231}
+  _camera: {fileID: 1199287895}
+--- !u!114 &1198900239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9edc86f04a9eb6f4aa14c84906ed0659, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RTS.Client::RTS.Client.BattleHud
+--- !u!114 &1198900240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cae6bd087348844f9f641de5f2730cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RTS.Client::RTS.Client.ArrowView
+  _material: {fileID: 2100000, guid: c8c3e08cf20c8e44f9f56829187cace1, type: 2}
 --- !u!1 &1199287894
 GameObject:
   m_ObjectHideFlags: 0

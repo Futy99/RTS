@@ -8,8 +8,8 @@ using Numerics = System.Numerics;
 namespace RTS.Client
 {
     /// <summary>
-    /// Left click or drag selects, Shift adds. Right click moves, right drag also sets facing.
-    /// Ctrl+1-9 assigns a group, 1-9 recalls it. Z, X, C, V: line, loose, wedge, square.
+    /// Left click or drag selects, Shift adds. Right click moves or attacks, right drag also sets facing.
+    /// Ctrl+1-9 assigns a group, 1-9 recalls it. Z, X, C, V: line, loose, wedge, square. B: shield or spear wall. F, G, H: aggressive, defend, hold.
     /// </summary>
     public sealed class SquadOrders
     {
@@ -27,6 +27,7 @@ namespace RTS.Client
         Vector2 _orderStart;
         bool _selecting;
         bool _ordering;
+        SquadId? _attack;
         float _previewAge = float.MaxValue;
 
         public SquadOrders(OrderPlanner planner) => _planner = planner;
@@ -48,7 +49,7 @@ namespace RTS.Client
             var mouse = Mouse.current;
             var keyboard = Keyboard.current;
             if (!_ordering) _previewAge += Time.unscaledDeltaTime;
-            if (keyboard != null) PollKeys(keyboard, player, issue);
+            if (keyboard != null) PollKeys(keyboard, world, player, issue);
             if (mouse == null) return;
 
             var pointer = mouse.position.ReadValue();
@@ -82,10 +83,21 @@ namespace RTS.Client
             {
                 _ordering = true;
                 _orderStart = pointer;
+                _attack = EnemyAt(camera, world, player, pointer);
+                if (_attack.HasValue) _previewAge = float.MaxValue;
             }
             if (!_ordering) return;
 
             var released = mouse.rightButton.wasReleasedThisFrame;
+            if (_attack.HasValue)
+            {
+                if (!released) return;
+                _ordering = false;
+                foreach (var squad in Selection.Current)
+                    issue(new AttackSquadCommand(player, squad, _attack.Value));
+                return;
+            }
+
             Plan(camera, world, pointer);
             _planner.Preview(world, _moves, _ghosts, _arrows);
             _previewAge = 0f;
@@ -96,7 +108,28 @@ namespace RTS.Client
                 issue(new MoveSquadCommand(player, move.Squad, move.Destination, move.Facing));
         }
 
-        void PollKeys(Keyboard keyboard, PlayerId player, Action<Command> issue)
+        SquadId? EnemyAt(Camera camera, IWorldView world, PlayerId player, Vector2 pointer)
+        {
+            SquadId? found = null;
+            var best = PickPixels;
+            for (var s = 0; s < world.SquadCount; s++)
+            {
+                var squad = world.Squad(s);
+                if (squad.Owner.Equals(player)) continue;
+                for (var i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount; i++)
+                {
+                    if (!world.Alive(i)) continue;
+                    var point = ScreenPoint(camera, world, i);
+                    var distance = Vector2.Distance(point, pointer);
+                    if (point.z <= 0f || distance >= best) continue;
+                    best = distance;
+                    found = squad.Id;
+                }
+            }
+            return found;
+        }
+
+        void PollKeys(Keyboard keyboard, IWorldView world, PlayerId player, Action<Command> issue)
         {
             for (var group = 1; group < Selection.GroupCount; group++)
             {
@@ -105,14 +138,32 @@ namespace RTS.Client
                 else Selection.Recall(group);
             }
 
+            Stance? stance = null;
+            if (keyboard.fKey.wasPressedThisFrame) stance = Stance.Aggressive;
+            else if (keyboard.gKey.wasPressedThisFrame) stance = Stance.Defend;
+            else if (keyboard.hKey.wasPressedThisFrame) stance = Stance.Hold;
+            if (stance != null)
+                foreach (var squad in Selection.Current)
+                    issue(new SetStanceCommand(player, squad, stance.Value));
+
             FormationType? formation = null;
             if (keyboard.zKey.wasPressedThisFrame) formation = FormationType.Line;
             else if (keyboard.xKey.wasPressedThisFrame) formation = FormationType.Loose;
             else if (keyboard.cKey.wasPressedThisFrame) formation = FormationType.Wedge;
             else if (keyboard.vKey.wasPressedThisFrame) formation = FormationType.Square;
-            if (formation == null) return;
-            foreach (var squad in Selection.Current)
-                issue(new SetFormationCommand(player, squad, formation.Value));
+            if (formation != null)
+                foreach (var squad in Selection.Current)
+                    issue(new SetFormationCommand(player, squad, formation.Value));
+
+            if (!keyboard.bKey.wasPressedThisFrame) return;
+            foreach (var id in Selection.Current)
+            {
+                var type = world.Squad(id.Value).Type;
+                if (type == UnitType.Swordsmen)
+                    issue(new SetFormationCommand(player, id, FormationType.ShieldWall));
+                else if (type == UnitType.Spearmen)
+                    issue(new SetFormationCommand(player, id, FormationType.SpearWall));
+            }
         }
 
         // Plans from where the right button went down to where the pointer is now.
@@ -151,7 +202,7 @@ namespace RTS.Client
                 for (var i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount; i++)
                 {
                     var point = ScreenPoint(camera, world, i);
-                    if (point.z <= 0f || !rect.Contains(point)) continue;
+                    if (!world.Alive(i) || point.z <= 0f || !rect.Contains(point)) continue;
                     _picked.Add(squad.Id);
                     break;
                 }
@@ -170,7 +221,7 @@ namespace RTS.Client
                 {
                     var point = ScreenPoint(camera, world, i);
                     var distance = Vector2.Distance(point, pointer);
-                    if (point.z <= 0f || distance >= best) continue;
+                    if (!world.Alive(i) || point.z <= 0f || distance >= best) continue;
                     best = distance;
                     _picked.Clear();
                     _picked.Add(squad.Id);
