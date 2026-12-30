@@ -55,8 +55,9 @@ adds a road by the shortest passable route to your main road. Roads stay permane
 and can't be built on *(call)*. They don't speed up soldiers *(call)*.
 
 **Trade wagons:** bought at the main building or a finished outpost, at most 3 each. They can't be controlled.
-A wagon drives from the map edge to its building, pays a fixed load on arrival, drives back empty and repeats
-*(call: the return trip)*. A longer road therefore earns less per minute *(call)*.
+A wagon drives from the map edge to its building, pays its load on arrival, drives back empty and repeats
+*(call: the return trip)*. The load grows with the road's length, so every wagon earns about the same per minute:
+a long road costs nothing extra in income but is more exposed *(call, open: see review note below)*.
 
 **Raiding:** enemy soldiers can be ordered to attack a wagon, and idle ones hit wagons in reach; archers
 shoot them *(call)*. Wagons never stop, flee or get blocked. A destroyed wagon loses its load and must be
@@ -75,9 +76,12 @@ outposts and depots. Step 2: buys and replaces wagons, and raids yours. It plays
 | Depot | 150 | 800 | 20 s | +3 Supply/s |
 | Barracks | 200 | 1200 | 20 s | as now |
 | Builder crew | 75 | low | as other units | |
-| Trade wagon | 100 | 200 | at once | 30 Supply per delivery, 4 m/s |
+| Trade wagon | 100 | 200 | at once | about 1.5 Supply/s while unharmed, 4 m/s |
 
 Main building: range 22 m and 4 Supply/s, as now.
+
+**Review note.** On the current map the main building is about 19 m from the edge behind it, so its wagons make
+short, well-protected trips. With a fixed load they would be both the safest and by far the most profitable.
 
 ## Constraints and non-goals
 
