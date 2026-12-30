@@ -42,6 +42,7 @@ namespace RTS.Sim
         readonly Construction _construction;
         readonly Production _production;
         readonly Siege _siege;
+        readonly Trade _trade;
         readonly List<SpawnSquadCommand> _trained = new List<SpawnSquadCommand>();
 
         public Simulation(uint seed) : this(seed, MapDefinition.Open(256, 256)) { }
@@ -60,7 +61,8 @@ namespace RTS.Sim
             _melee = new Melee(_state, _rules, _hash, _random);
             _archery = new Archery(_state, _rules, _random);
             _casualties = new Casualties(_state);
-            _construction = new Construction(_state, _rules, _grid, _pathfinder, new Roads(_grid, map.Sites), map.Sites);
+            _trade = new Trade(_state, _rules);
+            _construction = new Construction(_state, _rules, _grid, _pathfinder, new Roads(_grid, map.Sites), map.Sites, _trade);
             _production = new Production(_state, _rules, _construction);
             _siege = new Siege(_state, _rules, _construction);
         }
@@ -90,6 +92,17 @@ namespace RTS.Sim
         public int SiteCount => _sites.Count;
         public Vector2 Site(int index) => _sites[index];
         public int BuildingCount => _state.Buildings.Count;
+        public int WagonCount => _state.Wagons.Count;
+        public bool CanBuyWagon(PlayerId player, int building) => _trade.CanBuy(player, building);
+
+        public WagonState Wagon(int index)
+        {
+            var wagon = _state.Wagons[index];
+            var position = wagon.Position(out var facing);
+            return new WagonState(wagon.Owner, wagon.Building, position, facing, wagon.Health,
+                _rules.Economy.WagonHealth, wagon.Returning);
+        }
+
         public int Winner => _state.Winner;
         public float Supply(PlayerId player) => _state.Supply[player.Value];
         public int RoadLength(int building) => _state.Buildings[building].Road?.Points.Length ?? 0;
@@ -130,6 +143,8 @@ namespace RTS.Sim
             _archery.Step(Tick);
             _casualties.Resolve();
             _siege.Resolve();
+            // After the damage, so a wagon destroyed on arrival delivers nothing.
+            _trade.Step(TickSeconds);
             _trained.Clear();
             _production.Step(TickSeconds, _trained);
             foreach (var spawn in _trained)
@@ -185,6 +200,13 @@ namespace RTS.Sim
                 Add(ref hash, building.Queue.Count);
                 Add(ref hash, building.Road?.Cells.Count ?? 0);
             }
+            foreach (var wagon in _state.Wagons)
+            {
+                Add(ref hash, wagon.Building);
+                Add(ref hash, BitConverter.SingleToInt32Bits(wagon.Health));
+                Add(ref hash, BitConverter.SingleToInt32Bits(wagon.Travelled));
+                Add(ref hash, wagon.Returning ? 1 : 0);
+            }
             return hash;
         }
 
@@ -213,6 +235,7 @@ namespace RTS.Sim
                 RecruitCommand recruit => _production.TryRecruit(recruit),
                 AttackBuildingCommand raze => TryRaze(raze),
                 BuildCommand build => TryBuild(build),
+                BuyWagonCommand buy => _trade.TryBuy(buy.Player, buy.Building),
                 _ => false,
             };
             if (!accepted) RejectedCommands++;

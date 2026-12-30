@@ -82,6 +82,32 @@ namespace RTS.Sim
         }
     }
 
+    public readonly struct WagonState
+    {
+        public readonly PlayerId Owner;
+        /// <summary>The building it trades for.</summary>
+        public readonly int Building;
+        public readonly Vector2 Position;
+        public readonly Vector2 Facing;
+        /// <summary>0 once destroyed.</summary>
+        public readonly float Health;
+        public readonly float MaxHealth;
+        /// <summary>Driving back to the edge, empty.</summary>
+        public readonly bool Returning;
+
+        public WagonState(PlayerId owner, int building, Vector2 position, Vector2 facing, float health,
+            float maxHealth, bool returning)
+        {
+            Owner = owner;
+            Building = building;
+            Position = position;
+            Facing = facing;
+            Health = health;
+            MaxHealth = maxHealth;
+            Returning = returning;
+        }
+    }
+
     /// <summary>Read-only access for presentation and AI. A network client can implement it too.</summary>
     public interface IWorldView
     {
@@ -104,6 +130,10 @@ namespace RTS.Sim
         /// <summary>Points of the building's road, from the map edge to it; 0 without a road.</summary>
         int RoadLength(int building);
         Vector2 RoadPoint(int building, int index);
+        /// <summary>Destroyed wagons keep their place.</summary>
+        int WagonCount { get; }
+        WagonState Wagon(int index);
+        bool CanBuyWagon(PlayerId player, int building);
         float Supply(PlayerId player);
         bool CanPlace(PlayerId player, BuildingType type, Vector2 position);
         /// <summary>The winning player, or -1 while the match goes on.</summary>

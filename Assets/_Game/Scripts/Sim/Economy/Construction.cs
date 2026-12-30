@@ -14,16 +14,18 @@ namespace RTS.Sim
         readonly NavGrid _grid;
         readonly Pathfinder _pathfinder;
         readonly Roads _roads;
+        readonly Trade _trade;
         readonly IReadOnlyList<Vector2> _sites;
 
         public Construction(SimState state, CombatRules rules, NavGrid grid, Pathfinder pathfinder, Roads roads,
-            IReadOnlyList<Vector2> sites)
+            IReadOnlyList<Vector2> sites, Trade trade)
         {
             _state = state;
             _rules = rules;
             _grid = grid;
             _pathfinder = pathfinder;
             _roads = roads;
+            _trade = trade;
             _sites = sites;
         }
 
@@ -93,6 +95,7 @@ namespace RTS.Sim
             var building = _state.Buildings[index];
             building.Health = 0f;
             building.Queue.Clear();
+            _trade.Lose(index);
             _grid.SetOccupied(building.CellX, building.CellY, building.Size, false);
         }
 

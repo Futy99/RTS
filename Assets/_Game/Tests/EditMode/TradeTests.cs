@@ -108,5 +108,125 @@ namespace RTS.Tests
                 p => System.Math.Abs(p.X - site.X) > 2f || System.Math.Abs(p.Y - site.Y) > 2f);
             Assert.IsTrue(battle.Accepts(new PlaceBuildingCommand(Blue, BuildingType.Depot, site)));
         }
+
+        static PlaceBuildingCommand Place(BuildingType type, float x, float y) =>
+            new PlaceBuildingCommand(Blue, type, new Vector2(x, y));
+
+        static Battle Home(out int main, CombatRules rules = null, float y = -45f)
+        {
+            var battle = new Battle(rules ?? Rich());
+            main = battle.Building(Blue, BuildingType.Main, 0, y);
+            return battle;
+        }
+
+        static float Earned(Battle battle, float seconds)
+        {
+            var start = battle.Sim.Supply(Blue);
+            battle.Run(seconds);
+            return battle.Sim.Supply(Blue) - start;
+        }
+
+        static CombatRules NoIncome()
+        {
+            var rules = Rich();
+            rules.Economy.IncomePerSecond = 0f;
+            return rules;
+        }
+
+        [Test]
+        public void BuyWagon_ChargesAndStartsAtTheEdge()
+        {
+            var battle = Home(out var main, NoIncome());
+            Assert.IsTrue(battle.Accepts(new BuyWagonCommand(Blue, main)));
+            Assert.AreEqual(9900f, battle.Sim.Supply(Blue), 0.01f);
+            Assert.AreEqual(1, battle.Sim.WagonCount);
+            var wagon = battle.Sim.Wagon(0);
+            Assert.AreEqual(200f, wagon.Health);
+            Assert.AreEqual(main, wagon.Building);
+            Assert.Less(Vector2.Distance(wagon.Position, First(battle, main)), 0.5f);
+        }
+
+        [Test]
+        public void BuyWagon_Refused()
+        {
+            var battle = Home(out var main);
+            var barracks = battle.Building(Blue, BuildingType.Barracks, 12, -45);
+            var theirs = battle.Building(Red, BuildingType.Main, 0, 45);
+            Assert.IsTrue(battle.Accepts(Place(BuildingType.Outpost, 30, 0)));
+            var foundation = battle.Sim.BuildingCount - 1;
+            Assert.IsFalse(battle.Accepts(new BuyWagonCommand(Blue, barracks)), "barracks");
+            Assert.IsFalse(battle.Accepts(new BuyWagonCommand(Blue, theirs)), "enemy's");
+            Assert.IsFalse(battle.Accepts(new BuyWagonCommand(Blue, foundation)), "unfinished");
+            Assert.IsFalse(battle.Accepts(new BuyWagonCommand(Blue, 99)), "no such building");
+            for (var i = 0; i < 3; i++) Assert.IsTrue(battle.Accepts(new BuyWagonCommand(Blue, main)));
+            Assert.IsFalse(battle.Sim.CanBuyWagon(Blue, main));
+            Assert.IsFalse(battle.Accepts(new BuyWagonCommand(Blue, main)), "a fourth");
+
+            var rules = Rich();
+            rules.Economy.StartingSupply = 50f;
+            rules.Economy.IncomePerSecond = 0f;
+            var poor = Home(out var home, rules);
+            Assert.IsFalse(poor.Accepts(new BuyWagonCommand(Blue, home)), "too poor");
+        }
+
+        [Test]
+        public void Delivery_PaysOncePerRoundTrip()
+        {
+            var battle = Home(out var main, NoIncome());
+            var length = Vector2.Distance(First(battle, main), Last(battle, main));
+            var oneWay = length / 4f;
+            var load = 1.5f * 2f * oneWay;
+            Assert.IsTrue(battle.Accepts(new BuyWagonCommand(Blue, main)));
+            Assert.AreEqual(0f, Earned(battle, oneWay - 0.5f), 0.01f, "on the way");
+            Assert.AreEqual(load, Earned(battle, 1f), 0.01f, "on arrival");
+            Assert.AreEqual(0f, Earned(battle, oneWay * 2f - 1f), 0.01f, "going back and coming again");
+            Assert.AreEqual(load, Earned(battle, 1f), 0.01f, "second arrival");
+        }
+
+        [Test]
+        public void LongAndShortRoads_EarnTheSame()
+        {
+            var near = Home(out var a, NoIncome());
+            var far = Home(out var b, NoIncome(), 0f);
+            Assert.IsTrue(near.Accepts(new BuyWagonCommand(Blue, a)));
+            Assert.IsTrue(far.Accepts(new BuyWagonCommand(Blue, b)));
+            Assert.AreEqual(1.5f, Earned(near, 600f) / 600f, 0.1f);
+            Assert.AreEqual(1.5f, Earned(far, 600f) / 600f, 0.1f);
+        }
+
+        [Test]
+        public void ShortRoad_DoesNotPayEveryTick()
+        {
+            var battle = Home(out var main, NoIncome(), -61f);
+            Assert.IsTrue(battle.Accepts(new BuyWagonCommand(Blue, main)));
+            Assert.AreEqual(1.5f, Earned(battle, 100f) / 100f, 0.1f);
+        }
+
+        [Test]
+        public void DestroyedBuilding_LosesItsWagons()
+        {
+            var rules = Rich();
+            rules.Economy.Buildings[(int)BuildingType.Outpost].Health = 30f;
+            var battle = Home(out _, rules);
+            var outpost = battle.Building(Blue, BuildingType.Outpost, 30, 0);
+            Assert.IsTrue(battle.Accepts(new BuyWagonCommand(Blue, outpost)));
+            var enemy = battle.Spawn(Red, UnitType.Swordsmen, 40, 0);
+            Assert.IsTrue(battle.Accepts(new AttackBuildingCommand(Red, enemy, outpost)));
+            battle.Run(10f);
+            Assert.AreEqual(0f, battle.Sim.Building(outpost).Health);
+            Assert.AreEqual(0f, battle.Sim.Wagon(0).Health);
+        }
+
+        [Test]
+        public void RulesAsset_HasWagonNumbers()
+        {
+            var economy = UnityEditor.AssetDatabase
+                .LoadAssetAtPath<RTS.Content.RulesAsset>("Assets/_Game/Data/CombatRules.asset").Rules.Economy;
+            Assert.AreEqual(100f, economy.WagonCost);
+            Assert.AreEqual(200f, economy.WagonHealth);
+            Assert.AreEqual(4f, economy.WagonSpeed);
+            Assert.AreEqual(1.5f, economy.WagonIncomePerSecond);
+            Assert.AreEqual(3, economy.MaxWagons);
+        }
     }
 }

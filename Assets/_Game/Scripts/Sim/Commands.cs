@@ -142,4 +142,12 @@ namespace RTS.Sim
             Building = building;
         }
     }
+
+    /// <summary>Buy a trade wagon at your main building or an outpost.</summary>
+    public sealed class BuyWagonCommand : Command
+    {
+        public int Building { get; }
+
+        public BuyWagonCommand(PlayerId player, int building) : base(player) => Building = building;
+    }
 }

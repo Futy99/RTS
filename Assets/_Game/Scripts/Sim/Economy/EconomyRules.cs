@@ -14,6 +14,12 @@ namespace RTS.Sim
         public float DepotIncomePerSecond = 3f; // per finished depot inside your range
         public const float SiteSnapMetres = 3f; // how near a site a depot may be ordered
 
+        public float WagonCost = 100f;
+        public float WagonHealth = 200f;
+        public float WagonSpeed = 4f;
+        public float WagonIncomePerSecond = 1.5f; // per wagon while unharmed, whatever its road
+        public int MaxWagons = 3; // per main building or outpost
+
         /// <summary>Indexed by <see cref="BuildingType"/>.</summary>
         public BuildingDefinition[] Buildings =
         {

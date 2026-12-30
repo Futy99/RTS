@@ -91,6 +91,23 @@ namespace RTS.Sim
         }
     }
 
+    internal sealed class WagonData
+    {
+        public PlayerId Owner;
+        public int Building;
+        public Road Road;
+        public float Health; // 0 = destroyed; the row stays
+        public float Travelled; // metres from the map edge
+        public bool Returning;
+
+        public Vector2 Position(out Vector2 facing)
+        {
+            var position = Road.At(Travelled, out facing);
+            if (Returning) facing = -facing;
+            return position;
+        }
+    }
+
     internal sealed class SimState
     {
         public readonly List<SquadData> Squads = new List<SquadData>();
@@ -98,6 +115,7 @@ namespace RTS.Sim
         public readonly List<(int victim, float amount)> Damage = new List<(int, float)>();
         public readonly List<SimEvent> Events = new List<SimEvent>();
         public readonly List<BuildingData> Buildings = new List<BuildingData>();
+        public readonly List<WagonData> Wagons = new List<WagonData>();
         public readonly List<(BuildingData building, float amount)> BuildingDamage = new List<(BuildingData, float)>();
         public readonly float[] Supply = new float[256]; // per player
         public readonly bool[] HasHadMain = new bool[256];

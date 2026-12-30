@@ -20,6 +20,7 @@ namespace RTS.Tests
             new RecruitCommand(new PlayerId(1), 3, UnitType.Archers),
             new AttackBuildingCommand(new PlayerId(0), new SquadId(5), 1),
             new BuildCommand(new PlayerId(1), new SquadId(6), 2),
+            new BuyWagonCommand(new PlayerId(1), 4),
         };
 
         [Test]

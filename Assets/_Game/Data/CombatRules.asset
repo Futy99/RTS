@@ -147,6 +147,11 @@ MonoBehaviour:
       OutpostRadius: 15
       MaxQueue: 5
       DepotIncomePerSecond: 3
+      WagonCost: 100
+      WagonHealth: 200
+      WagonSpeed: 4
+      WagonIncomePerSecond: 1.5
+      MaxWagons: 3
       Buildings:
       - Size: 6
         Health: 4000
