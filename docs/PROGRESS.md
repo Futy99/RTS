@@ -11,7 +11,7 @@ user decides something, and before a context reset. History belongs in git and t
 | 1 Movement and rendering | Done; the user tried it and said everything seems OK |
 | 2 Combat (fun gate) | Done; the user accepted it "for now" and said to go on |
 | 3 MVP skirmish | Built. The user played it: "a start", not entertaining yet; keep building systems |
-| 4 Economy and logistics | Slice 1 built (builders, outposts, depots, roads, wagons); the user has not tried it |
+| 4 Economy and logistics | Slice 1 built (builders, outposts, depots, roads, wagons); the user said it looks good "for now" |
 | 5–6 | Not started |
 
 - Branch: `phase-4-building` (contains Phases 0–3). `main` is still the initial commit; nothing merged.
@@ -23,8 +23,8 @@ user decides something, and before a context reset. History belongs in git and t
 
 ## Next step
 
-**The user tries slice 1** (both steps). After that, their feedback, or slice 2 (zone capture and Victory
-Points), which needs a design first. Step 2 was built in one session, without subagents.
+**Design slice 2: zone capture and Victory Points** (GDD in `../design.txt`; brainstorm it with the user, then
+write the spec and plan). Slice 3 is fog of war, towers, walls, gates and more units.
 
 - `ProjectSettings/Packages/com.unity.dedicated-server` shows as untracked; not from this work, left alone.
 - A test must never loop without a limit: it freezes the open Editor.
