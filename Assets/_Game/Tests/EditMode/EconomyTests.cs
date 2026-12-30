@@ -89,6 +89,26 @@ namespace RTS.Tests
         }
 
         [Test]
+        public void Building_PlacedOnADestination_DoesNotLeaveTheSquadRestless()
+        {
+            var battle = WithMain();
+            var squad = battle.Spawn(Blue, UnitType.Spearmen, -20, -20);
+            battle.Move(squad, -20, 0);
+            battle.Run(1f);
+            Assert.IsTrue(battle.Accepts(Barracks(-20, 0)));
+            battle.Run(15f);
+            var rested = battle[squad].Position;
+            Assert.IsFalse(battle[squad].Moving);
+            for (var t = 0; t < 3 * Simulation.TicksPerSecond; t++)
+            {
+                battle.Sim.Step();
+                Assert.IsFalse(battle[squad].Moving, "set off again");
+            }
+            Assert.Less(Vector2.Distance(rested, battle[squad].Position), 0.1f);
+            Assert.Less(Vector2.Distance(battle[squad].Post, battle[squad].Position), 0.5f);
+        }
+
+        [Test]
         public void SameCommands_SameHash()
         {
             ulong Play()

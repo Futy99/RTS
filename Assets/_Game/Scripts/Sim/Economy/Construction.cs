@@ -82,11 +82,13 @@ namespace RTS.Sim
             Reroute();
         }
 
-        // Marching squads may have had the new footprint on their path.
+        // The new footprint may cover a squad's post or cross a marching squad's path.
         void Reroute()
         {
             foreach (var squad in _state.Squads)
             {
+                squad.Post = _grid.NearestWalkable(squad.Post);
+                squad.Destination = _grid.NearestWalkable(squad.Destination);
                 if (!squad.Moving) continue;
                 var goal = _grid.NearestWalkable(squad.Path[squad.Path.Count - 1]);
                 SquadRoute.Find(_pathfinder, squad.Position, goal, squad.Formation, squad.Alive, squad.Path);

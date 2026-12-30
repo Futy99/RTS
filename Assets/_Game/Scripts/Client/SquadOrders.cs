@@ -28,6 +28,7 @@ namespace RTS.Client
         bool _selecting;
         bool _ordering;
         SquadId? _attack;
+        int _razing = -1;
         float _previewAge = float.MaxValue;
 
         public SquadOrders(OrderPlanner planner) => _planner = planner;
@@ -44,7 +45,8 @@ namespace RTS.Client
         /// <summary>The selection rectangle being dragged, in screen pixels.</summary>
         public Rect? DragRect { get; private set; }
 
-        public void Poll(Camera camera, IWorldView world, PlayerId player, Action<Command> issue)
+        public void Poll(Camera camera, IWorldView world, PlayerId player, Action<Command> issue,
+            bool mouseTaken = false)
         {
             var mouse = Mouse.current;
             var keyboard = Keyboard.current;
@@ -53,7 +55,7 @@ namespace RTS.Client
             if (mouse == null) return;
 
             var pointer = mouse.position.ReadValue();
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (mouse.leftButton.wasPressedThisFrame && !mouseTaken)
             {
                 _selecting = true;
                 _selectStart = pointer;
@@ -79,16 +81,25 @@ namespace RTS.Client
                 }
             }
 
-            if (mouse.rightButton.wasPressedThisFrame)
+            if (mouse.rightButton.wasPressedThisFrame && !mouseTaken)
             {
                 _ordering = true;
                 _orderStart = pointer;
                 _attack = EnemyAt(camera, world, player, pointer);
-                if (_attack.HasValue) _previewAge = float.MaxValue;
+                _razing = _attack.HasValue ? -1 : EnemyBuildingAt(camera, world, player, pointer);
+                if (_attack.HasValue || _razing >= 0) _previewAge = float.MaxValue;
             }
             if (!_ordering) return;
 
             var released = mouse.rightButton.wasReleasedThisFrame;
+            if (_razing >= 0)
+            {
+                if (!released) return;
+                _ordering = false;
+                foreach (var squad in Selection.Current)
+                    issue(new AttackBuildingCommand(player, squad, _razing));
+                return;
+            }
             if (_attack.HasValue)
             {
                 if (!released) return;
@@ -127,6 +138,21 @@ namespace RTS.Client
                 }
             }
             return found;
+        }
+
+        static int EnemyBuildingAt(Camera camera, IWorldView world, PlayerId player, Vector2 pointer)
+        {
+            var ray = camera.ScreenPointToRay(pointer);
+            for (var i = 0; i < world.BuildingCount; i++)
+            {
+                var building = world.Building(i);
+                if (building.Health <= 0f || building.Owner.Equals(player)) continue;
+                var height = BuildingView.Height(building.Type);
+                var bounds = new Bounds(new Vector3(building.Position.X, height * 0.5f, building.Position.Y),
+                    new Vector3(building.Size, height, building.Size));
+                if (bounds.IntersectRay(ray)) return i;
+            }
+            return -1;
         }
 
         void PollKeys(Keyboard keyboard, IWorldView world, PlayerId player, Action<Command> issue)

@@ -377,6 +377,8 @@ GameObject:
   - component: {fileID: 1198900240}
   - component: {fileID: 1198900239}
   - component: {fileID: 1198900238}
+  - component: {fileID: 1198900242}
+  - component: {fileID: 1198900241}
   m_Layer: 0
   m_Name: Match
   m_TagString: Untagged
@@ -402,6 +404,8 @@ MonoBehaviour:
   _mapView: {fileID: 1198900236}
   _selectionBox: {fileID: 1198900235}
   _orderPreview: {fileID: 1198900237}
+  _buildingView: {fileID: 1198900242}
+  _commandPanel: {fileID: 1198900241}
   _map: {fileID: 11400000, guid: 5a4de0de9aef5f8408d5b1abb089be0e, type: 2}
   _rules: {fileID: 11400000, guid: 54c51a0ec88b29d4a9175e03e7649475, type: 2}
   _camera: {fileID: 1199287895}
@@ -530,6 +534,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RTS.Client::RTS.Client.ArrowView
   _material: {fileID: 2100000, guid: c8c3e08cf20c8e44f9f56829187cace1, type: 2}
+--- !u!114 &1198900241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04e3c4be5b8ac7742844a9c404a8b208, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RTS.Client::RTS.Client.CommandPanel
+  _buildings: {fileID: 1198900242}
+--- !u!114 &1198900242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26f0f7187c459bb4897971590a2c824a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RTS.Client::RTS.Client.BuildingView
+  _playerMaterials:
+  - {fileID: 2100000, guid: 16ddc1a0473e0694088ca775ff4880b2, type: 2}
+  - {fileID: 2100000, guid: db0b61f2132af4d4f96516f6fb9e21b2, type: 2}
 --- !u!1 &1199287894
 GameObject:
   m_ObjectHideFlags: 0
@@ -634,7 +666,7 @@ Transform:
   m_GameObject: {fileID: 1199287894}
   serializedVersion: 2
   m_LocalRotation: {x: 0.4226183, y: 0, z: 0, w: 0.9063078}
-  m_LocalPosition: {x: 0, y: 40, z: -40}
+  m_LocalPosition: {x: 0, y: 40, z: -62}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

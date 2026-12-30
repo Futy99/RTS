@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Diagnostics;
 using RTS.AI;
 using RTS.Client;
@@ -18,6 +19,8 @@ namespace RTS.App
         [SerializeField] MapView _mapView;
         [SerializeField] SelectionBox _selectionBox;
         [SerializeField] OrderPreviewView _orderPreview;
+        [SerializeField] BuildingView _buildingView;
+        [SerializeField] CommandPanel _commandPanel;
         [SerializeField] MapAsset _map;
         [SerializeField] RulesAsset _rules;
         [SerializeField] Camera _camera;
@@ -26,6 +29,8 @@ namespace RTS.App
         readonly PlayerId _localPlayer = new PlayerId(0);
         readonly Stopwatch _stopwatch = new Stopwatch();
         SquadOrders _orders;
+        NavGrid _planningGrid;
+        readonly List<bool> _planned = new List<bool>(); // per building: occupies the planning grid
         SkirmishOpponent _opponent;
         System.Action<Command> _issue;
         float _accumulator;
@@ -48,51 +53,64 @@ namespace RTS.App
             Simulation = new Simulation(_seed, map, _rules.Rules);
             _issue = Simulation.Enqueue;
             _mapView.Build(map);
-            _orders = new SquadOrders(new OrderPlanner(new NavGrid(map)));
+            _planningGrid = new NavGrid(map);
+            _orders = new SquadOrders(new OrderPlanner(_planningGrid));
             _opponent = new SkirmishOpponent(new PlayerId(1), _rules.Rules);
             _hud.Show(Simulation, _orders.Selection, _camera, _localPlayer);
-            SpawnArmies();
+            _commandPanel.Show(Simulation, _rules.Rules, _camera, _localPlayer);
+            SetUpMatch();
             Simulation.Step();
         }
 
-        // Two mirrored armies of 104. "-army N" starts with about N soldiers, for performance runs.
-        void SpawnArmies()
+        // The skirmish opening. "-army N" adds about N soldiers, for performance runs.
+        void SetUpMatch()
         {
+            foreach (var command in MatchSetup.Opening(_rules.Rules))
+                Simulation.Enqueue(command);
+
             var arguments = System.Environment.GetCommandLineArgs();
             var flag = System.Array.IndexOf(arguments, "-army");
-            if (flag >= 0 && flag + 1 < arguments.Length && int.TryParse(arguments[flag + 1], out var total))
-            {
-                var squads = Mathf.Clamp(total / 80, 1, 60);
-                for (var i = 0; i < squads; i++)
-                {
-                    var x = (i % 10 - 4.5f) * 11f;
-                    var z = 18f + i / 10 * 8f;
-                    Spawn((UnitType)(i % 4), x, z, 40);
-                }
+            if (flag < 0 || flag + 1 >= arguments.Length || !int.TryParse(arguments[flag + 1], out var total))
                 return;
+            var squads = Mathf.Clamp(total / 80, 1, 60);
+            for (var i = 0; i < squads; i++)
+            {
+                var x = (i % 10 - 4.5f) * 11f;
+                var z = 18f + i / 10 * 8f;
+                Spawn((UnitType)(i % 4), x, z, 40);
             }
-
-            Spawn(UnitType.Spearmen, -10f, 18f);
-            Spawn(UnitType.Swordsmen, 0f, 18f);
-            Spawn(UnitType.Spearmen, 10f, 18f);
-            Spawn(UnitType.Archers, 0f, 25f);
-            Spawn(UnitType.Cavalry, -21f, 20f);
-            Spawn(UnitType.Cavalry, 21f, 20f);
         }
 
         // One squad for each side, facing each other across the middle.
-        void Spawn(UnitType type, float x, float depth, int count = 0)
+        void Spawn(UnitType type, float x, float depth, int count)
         {
-            if (count == 0) count = _rules.Rules[type].SquadSize;
             Simulation.Enqueue(new SpawnSquadCommand(new PlayerId(0), new System.Numerics.Vector2(x, -depth),
                 new System.Numerics.Vector2(0f, 1f), count, type));
             Simulation.Enqueue(new SpawnSquadCommand(new PlayerId(1), new System.Numerics.Vector2(x, depth),
                 new System.Numerics.Vector2(0f, -1f), count, type));
         }
 
+        // The order preview plans on its own grid, so it has to learn where the buildings are.
+        void SyncPlanningGrid()
+        {
+            for (var i = 0; i < Simulation.BuildingCount; i++)
+            {
+                var building = Simulation.Building(i);
+                if (i == _planned.Count) _planned.Add(false);
+                var stands = building.Health > 0f;
+                if (_planned[i] == stands) continue;
+                _planned[i] = stands;
+                var x = Mathf.RoundToInt(building.Position.X + (_planningGrid.Width - building.Size) * 0.5f);
+                var y = Mathf.RoundToInt(building.Position.Y + (_planningGrid.Height - building.Size) * 0.5f);
+                _planningGrid.SetOccupied(x, y, building.Size, stands);
+            }
+        }
+
         void Update()
         {
-            _orders.Poll(_camera, Simulation, _localPlayer, _issue);
+            SyncPlanningGrid();
+            var mouseTaken = _commandPanel.Poll(_issue);
+            _orders.Poll(_camera, Simulation, _localPlayer, _issue, mouseTaken);
             _selectionBox.Rect = _orders.DragRect;
             _orderPreview.Draw(_orders.Ghosts, _orders.Arrows, _orders.PreviewAlpha);
 
@@ -114,6 +132,7 @@ namespace RTS.App
 
             _renderer.Draw(Simulation, _orders.Selection, _accumulator / Simulation.TickSeconds, seconds);
             _arrows.Draw(seconds);
+            _buildingView.Draw(Simulation);
         }
     }
 }
