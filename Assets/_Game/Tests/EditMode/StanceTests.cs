@@ -53,6 +53,18 @@ namespace RTS.Tests
         }
 
         [Test]
+        public void SwitchingToShorterLeash_DoesNotJump()
+        {
+            var (battle, blue) = Facing(Stance.Aggressive, 28);
+            battle.Run(6);
+            Assert.Greater(Vector2.Distance(battle[blue].Position, battle[blue].Post), 14f);
+            var before = battle[blue].Position;
+            battle.Stance(blue, Stance.Defend);
+            battle.Run(0.1f);
+            Assert.Less(Vector2.Distance(before, battle[blue].Position), 1f);
+        }
+
+        [Test]
         public void Stance_NeverLeavesLeash_AndReturns()
         {
             var rules = Harmless();

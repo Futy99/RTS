@@ -70,11 +70,15 @@ namespace RTS.Sim
                 }
             }
 
-            // Chasing on its own, a squad never goes past its leash.
+            // Chasing on its own, a squad never goes past its leash. One already outside it (the stance changed)
+            // may only come back.
             var leash = _engagement.Leash(squad);
-            if (squad.Auto && Vector2.Distance(squad.Position, squad.Post) > leash)
+            var distanceFromPost = Vector2.Distance(squad.Position, squad.Post);
+            if (squad.Auto && distanceFromPost > leash && distanceFromPost > Vector2.Distance(before, squad.Post))
             {
-                squad.Position = squad.Post + Vector2.Normalize(squad.Position - squad.Post) * leash;
+                squad.Position = Vector2.Distance(before, squad.Post) > leash
+                    ? before
+                    : squad.Post + Vector2.Normalize(squad.Position - squad.Post) * leash;
                 squad.Stop();
             }
 

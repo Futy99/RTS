@@ -47,3 +47,15 @@ textures. Baked soldiers have no runtime bone effects (IK, ragdoll, bone attachm
 
 Not shown by the spike: baking from a real skinned model, textured materials, switching between clips, or
 cost on a weaker GPU.
+
+## Phase 2 results (2026-12-30)
+
+Windows player build, 1920 × 1080 windowed, combat on, both armies ordered across the map every 12 s, 60 s run.
+Not directly comparable with the Phase 1 table, which was at 2560 × 1440 and without combat.
+
+| Soldiers | Frame p95 | CPU p95 | GPU p95 | Tick p95 | Tick max |
+|---|---|---|---|---|---|
+| 208 | 1.1 ms | 0.6 ms | 0.6 ms | 0.29 ms | 4.5 ms |
+| 960 | 1.2 ms | 0.8 ms | 0.8 ms | 1.8 ms | 11 ms |
+
+**Phase 2 target (200 soldiers: frame ≤ 16.6 ms, tick ≤ 4 ms): met.**

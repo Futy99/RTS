@@ -8,8 +8,7 @@ Things to do later that aren't in the current plan. Remove an item when it ships
   ticks before the large-scale milestone.
 - Player builds pace some frames at about 8.3 ms. Cause unknown; our 120 FPS cap is Editor-only and is not in
   the build.
-- A squad blocked by enemies keeps its order and stays "moving". Combat should resolve this.
-- A squad that stops next to water or a wall narrows to single file, because columns are fitted to the clearance
-  at the squad's centre. The column's tail can point into the obstacle, where soldiers bunch up. The order preview
-  shows this faithfully.
 - Dragging to set formation width is a possible addition to the drag order. Ask first.
+- Unit types are hard to tell apart by shape at the default zoom; squad labels carry it. Needs better art.
+- The placeholder opponent only attacks the best-suited squad: no flanking, holding back or formations.
+- A squad under a move order doesn't hit back at enemies beside or behind it.
