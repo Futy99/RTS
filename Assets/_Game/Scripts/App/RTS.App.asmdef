@@ -1,6 +1,6 @@
 {
     "name": "RTS.App",
     "rootNamespace": "RTS.App",
-    "references": ["RTS.Sim", "RTS.Client", "RTS.Content"],
+    "references": ["RTS.Sim", "RTS.Client", "RTS.Content", "RTS.AI"],
     "autoReferenced": false
 }

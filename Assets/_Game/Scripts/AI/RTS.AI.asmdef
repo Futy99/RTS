@@ -1,0 +1,7 @@
+{
+    "name": "RTS.AI",
+    "rootNamespace": "RTS.AI",
+    "references": ["RTS.Sim"],
+    "autoReferenced": false,
+    "noEngineReferences": true
+}
