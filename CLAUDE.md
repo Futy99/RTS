@@ -8,6 +8,10 @@ A serious indie **medieval RTS** (PC, paid, Early Access first): large formation
 
 The approved architecture, roadmap, risks and open decisions are in `docs/superpowers/specs/2026-12-30-rts-architecture-design.md`. Plans per phase are in `docs/superpowers/plans/`.
 
+Current state and next step (keep it up to date; later items go in `docs/BACKLOG.md`):
+
+@docs/PROGRESS.md
+
 ## Project constraints (from the user and GDD)
 
 - Multiplayer compatibility from day one: host-authoritative, player actions are commands independent of where they execute. No lockstep requirement.
@@ -19,7 +23,7 @@ The approved architecture, roadmap, risks and open decisions are in `docs/superp
 
 ## Project state
 
-Unity **6000.7.1f1** with URP. Phases 0 (foundation) and 1 (movement and rendering) are built; Phase 1 awaits the user's hands-on approval. Next is Phase 2, combat. Game code lives in `Assets/_Game/`; open `Assets/_Game/Scenes/Battle.unity` to play. There is no combat yet. `Assets/_Spike/` is throwaway. `SampleScene`, `Assets/TutorialInfo/` and `Assets/Readme.asset` are template leftovers.
+Unity **6000.7.1f1** with URP. Game code lives in `Assets/_Game/`; open `Assets/_Game/Scenes/Battle.unity` to play. There is no combat yet. `Assets/_Spike/` is throwaway. `SampleScene`, `Assets/TutorialInfo/` and `Assets/Readme.asset` are template leftovers.
 
 ## Code architecture
 
@@ -65,3 +69,16 @@ Commit finished work without asking. Subject line: `feat:` or `fix:` followed by
 ## Benchmarks
 
 Build with `unity command build run` (it takes `--options '["DetailedBuildReport"]'` and `--scenes` as JSON arrays), then run the player with `-benchmark <file>`, optionally `-army 3000`. The animation spike scene needs to be in `--scenes` and runs with `-spike <file>`.
+
+## Working with the user
+
+- Work directly in the open Unity Editor through the pipeline, and get to something they can try.
+- Play Mode in the Editor is capped at 120 FPS at their request (`PlayModeFrameCap`); builds are not.
+- They reset context regularly: leave `docs/PROGRESS.md` accurate at the end of each task.
+
+## Driving the Editor: gotchas
+
+- In Bash, add `</dev/null` to `unity command ... --wait`, and pass `--caller plugin --skill unity-pipeline`.
+- `editor set_auto_tick --enabled true` while driving an unfocused Editor; set it back to `false` afterwards.
+- For scene or asset setup, write a script outside `Assets/` and run `script eval --file`. Python isn't installed.
+- Builds rewrite some URP and project settings; commit those changes.
