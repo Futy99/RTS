@@ -22,13 +22,24 @@ user decides something, and before a context reset. History belongs in git and t
 
 ## Next step
 
-Build Phase 4 slice 1, step 1 (builders, outposts, depots) from
-`superpowers/plans/2026-12-30-phase-4-step-1-building.md`, on branch `phase-4-building`. The design is approved:
-`superpowers/specs/2026-12-30-economy-logistics-design.md`. Step 2 (roads and trade wagons) needs its own plan.
+**Continue Phase 4 slice 1, step 1 from task 3** of `superpowers/plans/2026-12-30-phase-4-step-1-building.md`, on
+branch `phase-4-building` (tasks 0–2 committed: builder crews, construction by builders; 104 tests passed).
+Design: `superpowers/specs/2026-12-30-economy-logistics-design.md`. Step 2 (roads, trade wagons) needs its own plan.
+The user chose to run it in one session, without subagents (so the final review is a self-review).
 
+- **First:** the Editor was frozen by a test loop when the session paused; it needs a restart. Then run all
+  EditMode tests: one test helper changed after the last green run (`ConstructionTests.TicksToFinish`).
+- **The game is half-way:** foundations can be placed but the player has no way to send builders until task 5.
+  The computer opponent already can. `Builds/` still holds the older, complete build.
+- Ledger and test script: `.superpowers/sdd/2026-12-30-phase-4-step-1-building/` (`t.sh [filter]` compiles and
+  tests; git-ignored).
+- `ProjectSettings/ProjectSettings.asset` and `Packages/com.unity.dedicated-server` show as changed; not from
+  this work, left uncommitted.
+- A test must never loop without a limit: it freezes the open Editor.
 - The two-process replication spike (throwaway, end of Phase 3 in spec §8) is still not done.
 
 ## Decisions
+
 
 
 - 2026-12-30: Phase 4 in three slices; slice 1 in two steps (building, then trade). Wagons are their own entity.

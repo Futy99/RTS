@@ -25,7 +25,7 @@
 
 ## Task 0: record the approval
 
-- [ ] In the spec: status approved, remove "open" from the wagon-income call. Copy this plan to
+- [x] In the spec: status approved, remove "open" from the wagon-income call. Copy this plan to
   `docs/superpowers/plans/2026-12-30-phase-4-step-1-building.md`, point `PROGRESS.md` at it.
   Commit `feat: approve design and plan building`.
 
@@ -36,12 +36,12 @@
 the rules asset; test `Tests/EditMode/BuilderTests.cs`.
 **Produces:** `UnitType.Builders` (after `Cavalry`).
 
-- [ ] Tests: `Opening_GivesEachPlayerOneCrew` (2 alive); `Recruit_MainBuildingTrainsOnlyBuilders`;
+- [x] Tests: `Opening_GivesEachPlayerOneCrew` (2 alive); `Recruit_MainBuildingTrainsOnlyBuilders`;
   `Recruit_BarracksRefusesBuilders`; `Builders_NeverAttackOrChase` (enemy beside them keeps full health, crew
   stays put); `Builders_RefuseAttackOrders`; `RulesAsset_HasEveryUnitType`.
-- [ ] Widen the `> UnitType.Cavalry` checks; the AI's `stackalloc int[4]` must take five, and it must not count
+- [x] Widen the `> UnitType.Cavalry` checks; the AI's `stackalloc int[4]` must take five, and it must not count
   builders as army or as a threat. Placeholder mesh with a small cart. Recruit key `O`.
-- [ ] All EditMode tests pass. Commit `feat: add recruitable builder squad type`.
+- [x] All EditMode tests pass. Commit `feat: add recruitable builder squad type`.
 
 ## Task 2: construction by builders
 
@@ -51,13 +51,13 @@ the rules asset; test `Tests/EditMode/BuilderTests.cs`.
 **Produces:** `BuildCommand(PlayerId player, SquadId squad, int building)`; `BuildingData.Progress` (0 to 1,
 replaces `BuildTicksLeft`); `SquadState.TargetBuilding` also reports the building being built.
 
-- [ ] Tests: `Foundation_StartsAtOneHealthAndStaysUnbuilt` (no crew, 60 s later still 0 progress);
+- [x] Tests: `Foundation_StartsAtOneHealthAndStaysUnbuilt` (no crew, 60 s later still 0 progress);
   `Crew_BuildsInBuildSeconds` (from arrival, health reaches max); `TwoCrews_BuildTwiceAsFast`;
   `CrewCalledAway_KeepsProgress`; `Damage_SurvivesFurtherBuilding`; `Build_RefusesWrongTargets` (not builders,
   enemy, finished, destroyed); `FoundationDestroyed_FreesCrew`; `UnreachableFoundation_DoesNotStall`.
-- [ ] A crew works when stationary within 3 m of the footprint. Rate is the sum over such crews of
+- [x] A crew works when stationary within 3 m of the footprint. Rate is the sum over such crews of
   `alive / squadSize / BuildSeconds`; health rises by `(max - 1) x progress gained`, capped at max.
-- [ ] The AI sends an idle crew to its unfinished building and recruits a crew when it has none, so
+- [x] The AI sends an idle crew to its unfinished building and recruits a crew when it has none, so
   `OpponentTests` still passes. Commit `feat: make builders construct all buildings`.
 
 ## Task 3: outposts and placement rules
