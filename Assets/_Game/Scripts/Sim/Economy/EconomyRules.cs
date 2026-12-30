@@ -9,6 +9,7 @@ namespace RTS.Sim
         public float StartingSupply = 300f;
         public float IncomePerSecond = 4f; // per main building
         public float BuildRadius = 22f; // from your main building
+        public float OutpostRadius = 15f;
         public int MaxQueue = 5;
 
         /// <summary>Indexed by <see cref="BuildingType"/>.</summary>
@@ -16,7 +17,12 @@ namespace RTS.Sim
         {
             new BuildingDefinition { Size = 6, Health = 4000f, Cost = 0f, BuildSeconds = 0f },
             new BuildingDefinition(),
+            new BuildingDefinition { Size = 4, Health = 1500f, Cost = 150f, BuildSeconds = 25f },
         };
+
+        /// <summary>How far a finished building of this type opens the ground to its owner.</summary>
+        public float RadiusOf(BuildingType type) =>
+            type == BuildingType.Main ? BuildRadius : type == BuildingType.Outpost ? OutpostRadius : 0f;
 
         public BuildingDefinition this[BuildingType type] => Buildings[(int)type];
     }

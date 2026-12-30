@@ -4,5 +4,6 @@ namespace RTS.Sim
     {
         Main,
         Barracks,
+        Outpost,
     }
 }

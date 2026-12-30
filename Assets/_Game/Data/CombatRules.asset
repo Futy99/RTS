@@ -144,6 +144,7 @@ MonoBehaviour:
       StartingSupply: 300
       IncomePerSecond: 4
       BuildRadius: 22
+      OutpostRadius: 15
       MaxQueue: 5
       Buildings:
       - Size: 6
@@ -154,3 +155,7 @@ MonoBehaviour:
         Health: 1200
         Cost: 200
         BuildSeconds: 20
+      - Size: 4
+        Health: 1500
+        Cost: 150
+        BuildSeconds: 25

@@ -23,12 +23,14 @@ namespace RTS.Sim
 
         public bool CanPlace(PlayerId player, BuildingType type, Vector2 position)
         {
-            if (type != BuildingType.Barracks || _state.Winner >= 0) return false;
+            if ((type != BuildingType.Barracks && type != BuildingType.Outpost) || _state.Winner >= 0) return false;
             var definition = _rules.Economy[type];
             if (_state.Supply[player.Value] < definition.Cost) return false;
             Footprint(definition.Size, position, out var x, out var y, out var centre);
             // A free metre all round, so buildings can't be joined into walls.
-            return NearMain(player, centre) && IsFree(x - 1, y - 1, definition.Size + 2) &&
+            // Outposts go anywhere the enemy isn't; everything else needs your own range too.
+            return !InRange(player, centre, false) &&
+                (type == BuildingType.Outpost || InRange(player, centre, true)) && IsFree(x - 1, y - 1, definition.Size + 2) &&
                 !SoldierInside(centre, definition.Size * 0.5f + 0.5f);
         }
 
@@ -44,7 +46,7 @@ namespace RTS.Sim
         /// <summary>A finished, free building for setting a match up.</summary>
         public bool TrySpawn(PlayerId player, BuildingType type, Vector2 position)
         {
-            if (type > BuildingType.Barracks) return false;
+            if (type > BuildingType.Outpost) return false;
             var size = _rules.Economy[type].Size;
             Footprint(size, position, out var x, out var y, out _);
             if (!IsFree(x, y, size)) return false;
@@ -135,13 +137,17 @@ namespace RTS.Sim
             return true;
         }
 
-        bool NearMain(PlayerId player, Vector2 centre)
+        // Inside a range circle of the player's own buildings, or of anyone else's.
+        bool InRange(PlayerId player, Vector2 point, bool own)
         {
-            var radius = _rules.Economy.BuildRadius;
             foreach (var building in _state.Buildings)
-                if (building.Type == BuildingType.Main && building.Health > 0f && building.Owner.Equals(player) &&
-                    Vector2.DistanceSquared(building.Centre, centre) <= radius * radius)
+            {
+                var radius = _rules.Economy.RadiusOf(building.Type);
+                if (radius > 0f && building.Health > 0f && building.Progress >= 1f &&
+                    building.Owner.Equals(player) == own &&
+                    Vector2.DistanceSquared(building.Centre, point) <= radius * radius)
                     return true;
+            }
             return false;
         }
 
