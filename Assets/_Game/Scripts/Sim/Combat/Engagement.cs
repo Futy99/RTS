@@ -10,6 +10,7 @@ namespace RTS.Sim
     {
         const int ThinkTicks = 10;
         const float WallStandoff = 1f;
+        const float MaxLeadSeconds = 10f;
 
         readonly SimState _state;
         readonly CombatRules _rules;
@@ -48,7 +49,8 @@ namespace RTS.Sim
                     squad.Stop();
                 }
                 if (squad.Order == SquadOrder.Raze && _state.Buildings[squad.TargetBuilding].Health <= 0f ||
-                    squad.Order == SquadOrder.Build && Finished(_state.Buildings[squad.TargetBuilding]))
+                    squad.Order == SquadOrder.Build && Finished(_state.Buildings[squad.TargetBuilding]) ||
+                    squad.Order == SquadOrder.Raid && _state.Wagons[squad.TargetWagon].Health <= 0f)
                 {
                     squad.Order = SquadOrder.None;
                     squad.Post = squad.Position;
@@ -70,6 +72,12 @@ namespace RTS.Sim
             if (squad.Order == SquadOrder.Raze || squad.Order == SquadOrder.Build)
             {
                 Approach(squad, _state.Buildings[squad.TargetBuilding]);
+                return;
+            }
+
+            if (squad.Order == SquadOrder.Raid)
+            {
+                Chase(squad, _state.Wagons[squad.TargetWagon]);
                 return;
             }
 
@@ -141,6 +149,23 @@ namespace RTS.Sim
                 return;
             }
             GoTo(squad, goal);
+            squad.HasArrivalFacing = false;
+        }
+
+        // Wagons are as fast as soldiers, so melee squads head for where it will be.
+        void Chase(SquadData squad, WagonData wagon)
+        {
+            var unit = _rules[squad.Type];
+            var offset = wagon.Position - squad.Position;
+            var distance = offset.Length();
+            if (unit.Range > 0f && distance <= unit.Range * 0.85f)
+            {
+                squad.Stop();
+                if (squad.Contacts == 0 && distance > 0.1f) squad.Facing = offset / distance;
+                return;
+            }
+            var lead = System.Math.Min(distance / unit.SquadSpeed, MaxLeadSeconds) * _rules.Economy.WagonSpeed;
+            GoTo(squad, unit.Range > 0f ? wagon.Position : wagon.PositionAfter(lead));
             squad.HasArrivalFacing = false;
         }
 

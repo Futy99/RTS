@@ -24,10 +24,12 @@ namespace RTS.Sim
         public readonly bool Fighting;
         /// <summary>The building being attacked on order, or -1.</summary>
         public readonly int TargetBuilding;
+        /// <summary>The wagon being attacked on order, or -1.</summary>
+        public readonly int TargetWagon;
 
         public SquadState(SquadId id, PlayerId owner, UnitType type, Stance stance, Vector2 position, Vector2 facing,
             Vector2 destination, Vector2 post, FormationType formation, int firstSoldier, int soldierCount, int alive,
-            int target, bool moving, bool fighting, int targetBuilding)
+            int target, bool moving, bool fighting, int targetBuilding, int targetWagon)
         {
             Id = id;
             Owner = owner;
@@ -45,6 +47,7 @@ namespace RTS.Sim
             Moving = moving;
             Fighting = fighting;
             TargetBuilding = targetBuilding;
+            TargetWagon = targetWagon;
         }
     }
 

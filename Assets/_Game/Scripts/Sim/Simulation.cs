@@ -86,7 +86,8 @@ namespace RTS.Sim
             return new SquadState(new SquadId(index), squad.Owner, squad.Type, squad.Stance, squad.Position,
                 squad.Facing, squad.Destination, squad.Post, squad.Formation, squad.FirstSoldier, squad.SoldierCount,
                 squad.Alive, squad.TargetSquad, squad.Moving, squad.Contacts > 0,
-                squad.Order == SquadOrder.Raze || squad.Order == SquadOrder.Build ? squad.TargetBuilding : -1);
+                squad.Order == SquadOrder.Raze || squad.Order == SquadOrder.Build ? squad.TargetBuilding : -1,
+                squad.Order == SquadOrder.Raid ? squad.TargetWagon : -1);
         }
 
         public int SiteCount => _sites.Count;
@@ -98,8 +99,7 @@ namespace RTS.Sim
         public WagonState Wagon(int index)
         {
             var wagon = _state.Wagons[index];
-            var position = wagon.Position(out var facing);
-            return new WagonState(wagon.Owner, wagon.Building, position, facing, wagon.Health,
+            return new WagonState(wagon.Owner, wagon.Building, wagon.Position, wagon.Facing, wagon.Health,
                 _rules.Economy.WagonHealth, wagon.Returning);
         }
 
@@ -171,6 +171,7 @@ namespace RTS.Sim
                 Add(ref hash, (int)squad.Order);
                 Add(ref hash, squad.TargetSquad);
                 Add(ref hash, squad.TargetBuilding);
+                Add(ref hash, squad.TargetWagon);
                 Add(ref hash, squad.ChargeTicks);
                 Add(ref hash, BitConverter.SingleToInt32Bits(squad.Run));
                 Add(ref hash, squad.Path.Count - squad.PathIndex);
@@ -236,6 +237,7 @@ namespace RTS.Sim
                 AttackBuildingCommand raze => TryRaze(raze),
                 BuildCommand build => TryBuild(build),
                 BuyWagonCommand buy => _trade.TryBuy(buy.Player, buy.Building),
+                AttackWagonCommand raid => TryRaid(raid),
                 _ => false,
             };
             if (!accepted) RejectedCommands++;
@@ -348,6 +350,23 @@ namespace RTS.Sim
 
             squad.Order = SquadOrder.Build;
             squad.TargetBuilding = command.Building;
+            squad.TargetSquad = -1;
+            squad.Auto = false;
+            squad.Stop();
+            _engagement.Think(squad);
+            return true;
+        }
+
+        bool TryRaid(AttackWagonCommand command)
+        {
+            var squad = OwnedSquad(command.Squad, command.Player);
+            if (squad == null || squad.Type == UnitType.Builders || command.Wagon < 0 ||
+                command.Wagon >= _state.Wagons.Count) return false;
+            var wagon = _state.Wagons[command.Wagon];
+            if (wagon.Health <= 0f || wagon.Owner.Equals(command.Player)) return false;
+
+            squad.Order = SquadOrder.Raid;
+            squad.TargetWagon = command.Wagon;
             squad.TargetSquad = -1;
             squad.Auto = false;
             squad.Stop();

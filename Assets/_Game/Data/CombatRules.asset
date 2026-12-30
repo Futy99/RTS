@@ -152,6 +152,8 @@ MonoBehaviour:
       WagonSpeed: 4
       WagonIncomePerSecond: 1.5
       MaxWagons: 3
+      WagonRadius: 1.5
+      WagonArrowDamageTaken: 0.25
       Buildings:
       - Size: 6
         Health: 4000

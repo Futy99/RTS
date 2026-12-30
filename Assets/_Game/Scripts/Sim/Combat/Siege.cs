@@ -2,7 +2,9 @@ using System.Numerics;
 
 namespace RTS.Sim
 {
-    /// <summary>Soldiers with nobody to fight hit enemy buildings in reach. Also applies building damage.</summary>
+    /// <summary>
+    /// Soldiers with nobody to fight hit enemy wagons and buildings in reach. Also applies building damage.
+    /// </summary>
     internal sealed class Siege
     {
         readonly SimState _state;
@@ -28,6 +30,7 @@ namespace RTS.Sim
 
                 var unit = _rules[squad.Type];
                 var position = _state.Positions[i];
+                if (StrikeWagon(i, squad, unit)) continue;
                 foreach (var building in _state.Buildings)
                 {
                     if (building.Health <= 0f || building.Owner.Equals(squad.Owner)) continue;
@@ -39,6 +42,23 @@ namespace RTS.Sim
                     break;
                 }
             }
+        }
+
+        bool StrikeWagon(int soldier, SquadData squad, UnitDefinition unit)
+        {
+            var position = _state.Positions[soldier];
+            var reach = unit.Reach + _rules.Economy.WagonRadius;
+            for (var w = 0; w < _state.Wagons.Count; w++)
+            {
+                var wagon = _state.Wagons[w];
+                if (wagon.Health <= 0f || wagon.Owner.Equals(squad.Owner) ||
+                    Vector2.DistanceSquared(position, wagon.Position) > reach * reach) continue;
+                _state.Cooldown[soldier] = unit.AttackSeconds;
+                _state.Events.Add(new SimEvent(SimEventType.Strike, soldier, position, wagon.Position));
+                _state.WagonDamage.Add((w, unit.Damage));
+                return true;
+            }
+            return false;
         }
 
         public void Resolve()

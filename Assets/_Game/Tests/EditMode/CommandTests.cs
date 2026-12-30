@@ -21,6 +21,7 @@ namespace RTS.Tests
             new AttackBuildingCommand(new PlayerId(0), new SquadId(5), 1),
             new BuildCommand(new PlayerId(1), new SquadId(6), 2),
             new BuyWagonCommand(new PlayerId(1), 4),
+            new AttackWagonCommand(new PlayerId(0), new SquadId(8), 2),
         };
 
         [Test]

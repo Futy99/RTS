@@ -19,6 +19,8 @@ namespace RTS.Sim
         public float WagonSpeed = 4f;
         public float WagonIncomePerSecond = 1.5f; // per wagon while unharmed, whatever its road
         public int MaxWagons = 3; // per main building or outpost
+        public float WagonRadius = 1.5f; // added to a soldier's reach
+        public float WagonArrowDamageTaken = 0.25f;
 
         /// <summary>Indexed by <see cref="BuildingType"/>.</summary>
         public BuildingDefinition[] Buildings =

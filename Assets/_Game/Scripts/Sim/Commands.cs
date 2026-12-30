@@ -150,4 +150,17 @@ namespace RTS.Sim
 
         public BuyWagonCommand(PlayerId player, int building) : base(player) => Building = building;
     }
+
+    /// <summary>Follow one enemy wagon until it is destroyed.</summary>
+    public sealed class AttackWagonCommand : Command
+    {
+        public SquadId Squad { get; }
+        public int Wagon { get; }
+
+        public AttackWagonCommand(PlayerId player, SquadId squad, int wagon) : base(player)
+        {
+            Squad = squad;
+            Wagon = wagon;
+        }
+    }
 }

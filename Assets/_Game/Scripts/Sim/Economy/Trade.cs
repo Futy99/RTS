@@ -8,9 +8,6 @@ namespace RTS.Sim
     /// </summary>
     internal sealed class Trade
     {
-        // Keeps a building right at the edge from being paid every tick.
-        const float ShortestRoad = 2f;
-
         readonly SimState _state;
         readonly CombatRules _rules;
 
@@ -38,23 +35,29 @@ namespace RTS.Sim
         {
             if (!CanBuy(player, index)) return false;
             _state.Supply[player.Value] -= _rules.Economy.WagonCost;
-            _state.Wagons.Add(new WagonData
+            var wagon = new WagonData
             {
                 Owner = player,
                 Building = index,
                 Road = _state.Buildings[index].Road,
                 Health = _rules.Economy.WagonHealth,
-            });
+            };
+            wagon.Place();
+            _state.Wagons.Add(wagon);
             return true;
         }
 
         public void Step(float seconds)
         {
+            foreach (var (index, amount) in _state.WagonDamage)
+                _state.Wagons[index].Health = Math.Max(0f, _state.Wagons[index].Health - amount);
+            _state.WagonDamage.Clear();
+
             var economy = _rules.Economy;
             foreach (var wagon in _state.Wagons)
             {
                 if (wagon.Health <= 0f) continue;
-                var length = Math.Max(ShortestRoad, wagon.Road.Length);
+                var length = wagon.Length;
                 var step = economy.WagonSpeed * seconds;
                 wagon.Travelled += wagon.Returning ? -step : step;
                 if (!wagon.Returning && wagon.Travelled >= length)
@@ -70,6 +73,7 @@ namespace RTS.Sim
                     wagon.Travelled = -wagon.Travelled;
                     wagon.Returning = false;
                 }
+                wagon.Place();
             }
         }
 

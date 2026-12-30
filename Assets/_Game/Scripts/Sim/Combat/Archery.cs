@@ -24,14 +24,18 @@ namespace RTS.Sim
             {
                 var unit = _rules[squad.Type];
                 if (unit.Range <= 0f || squad.Alive == 0 || squad.Moving) continue;
-                var target = TargetOf(squad, unit.Range);
-                var building = target == null ? BuildingInRange(squad, unit.Range) : null;
-                if (target == null && building == null) continue;
+                // A wagon the squad was sent after comes before anything else.
+                var wagon = Ordered(squad, unit.Range);
+                var target = wagon < 0 ? TargetOf(squad, unit.Range) : null;
+                if (wagon < 0 && target == null && !RazeInRange(squad, unit.Range)) wagon = WagonInRange(squad, unit.Range);
+                var building = target == null && wagon < 0 ? BuildingInRange(squad, unit.Range) : null;
+                if (target == null && wagon < 0 && building == null) continue;
 
                 for (var i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount; i++)
                 {
                     if (_state.Health[i] <= 0f || _state.Target[i] >= 0 || _state.Cooldown[i] > 0f) continue;
                     if (target != null) Shoot(tick, i, unit, target);
+                    else if (wagon >= 0) ShootWagon(tick, i, unit, wagon);
                     else ShootAt(tick, i, unit, building);
                 }
             }
@@ -85,14 +89,59 @@ namespace RTS.Sim
             });
         }
 
+        int Ordered(SquadData squad, float range) =>
+            squad.Order == SquadOrder.Raid && InRange(squad, _state.Wagons[squad.TargetWagon], range)
+                ? squad.TargetWagon
+                : -1;
+
+        static bool InRange(SquadData squad, WagonData wagon, float range) =>
+            wagon.Health > 0f && Vector2.Distance(squad.Position, wagon.Position) <= range;
+
+        int WagonInRange(SquadData squad, float range)
+        {
+            var best = -1;
+            var bestDistance = float.MaxValue;
+            for (var w = 0; w < _state.Wagons.Count; w++)
+            {
+                var wagon = _state.Wagons[w];
+                if (wagon.Owner.Equals(squad.Owner) || !InRange(squad, wagon, range)) continue;
+                var distance = Vector2.DistanceSquared(squad.Position, wagon.Position);
+                if (distance >= bestDistance) continue;
+                best = w;
+                bestDistance = distance;
+            }
+            return best;
+        }
+
+        void ShootWagon(int tick, int shooter, UnitDefinition unit, int index)
+        {
+            var wagon = _state.Wagons[index];
+            _state.Cooldown[shooter] = unit.VolleySeconds;
+            var from = _state.Positions[shooter];
+            var seconds = Vector2.Distance(from, wagon.Position) / _rules.ArrowSpeed;
+            _state.Events.Add(new SimEvent(SimEventType.Arrow, shooter, from,
+                wagon.PositionAfter(seconds * _rules.Economy.WagonSpeed), seconds));
+            if (_random.Range(0f, 1f) > unit.ArrowHitChance) return;
+            _state.Arrows.Add(new ArrowData
+            {
+                Victim = -1,
+                Wagon = index,
+                ImpactTick = tick + Math.Max(1, (int)(seconds * Simulation.TicksPerSecond)),
+                Damage = unit.ArrowDamage * _rules.Economy.WagonArrowDamageTaken,
+                From = from,
+            });
+        }
+
+        bool RazeInRange(SquadData squad, float range)
+        {
+            if (squad.Order != SquadOrder.Raze) return false;
+            var ordered = _state.Buildings[squad.TargetBuilding];
+            return ordered.Health > 0f && Vector2.Distance(squad.Position, ordered.Closest(squad.Position)) <= range;
+        }
+
         BuildingData BuildingInRange(SquadData squad, float range)
         {
-            if (squad.Order == SquadOrder.Raze)
-            {
-                var ordered = _state.Buildings[squad.TargetBuilding];
-                if (ordered.Health > 0f && Vector2.Distance(squad.Position, ordered.Closest(squad.Position)) <= range)
-                    return ordered;
-            }
+            if (RazeInRange(squad, range)) return _state.Buildings[squad.TargetBuilding];
             foreach (var other in _state.Buildings)
                 if (other.Health > 0f && !other.Owner.Equals(squad.Owner) &&
                     Vector2.Distance(squad.Position, other.Closest(squad.Position)) <= range)
@@ -131,7 +180,8 @@ namespace RTS.Sim
                 }
                 if (arrow.Victim < 0)
                 {
-                    _state.BuildingDamage.Add((arrow.Building, arrow.Damage));
+                    if (arrow.Building != null) _state.BuildingDamage.Add((arrow.Building, arrow.Damage));
+                    else _state.WagonDamage.Add((arrow.Wagon, arrow.Damage));
                     continue;
                 }
                 var squad = _state.Squads[_state.SquadOf[arrow.Victim]];
