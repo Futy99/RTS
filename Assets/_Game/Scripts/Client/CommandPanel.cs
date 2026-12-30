@@ -9,7 +9,7 @@ namespace RTS.Client
     /// <summary>
     /// Supply, building and recruiting. Q barracks, E outpost, I depot (left click places, right click or Esc
     /// cancels); O recruits builders at the main building, R, T, Y, U recruit at the barracks with the shortest
-    /// queue. The buttons do the same.
+    /// queue; P buys a trade wagon where the fewest are. The buttons do the same.
     /// </summary>
     public sealed class CommandPanel : MonoBehaviour
     {
@@ -28,7 +28,8 @@ namespace RTS.Client
             { UnitType.Builders, UnitType.Spearmen, UnitType.Swordsmen, UnitType.Archers, UnitType.Cavalry };
         static readonly string[] Names = { "Spearmen", "Swordsmen", "Archers", "Cavalry", "Builders" };
         static readonly string[] Keys = { "R", "T", "Y", "U", "O" }; // as Names, by unit type
-        static readonly int Buttons = Buildable.Length + Units.Length;
+        static readonly int WagonButton = Buildable.Length + Units.Length;
+        static readonly int Buttons = WagonButton + 1;
 
         [SerializeField] BuildingView _buildings;
 
@@ -66,11 +67,13 @@ namespace RTS.Client
                 if (keyboard.yKey.wasPressedThisFrame) Recruit(UnitType.Archers, issue);
                 if (keyboard.uKey.wasPressedThisFrame) Recruit(UnitType.Cavalry, issue);
                 if (keyboard.oKey.wasPressedThisFrame) Recruit(UnitType.Builders, issue);
+                if (keyboard.pKey.wasPressedThisFrame) BuyWagon(issue);
             }
             if (clicked && button >= 0)
             {
                 if (button < Buildable.Length) Toggle(Buildable[button]);
-                else Recruit(Units[button - Buildable.Length], issue);
+                else if (button < WagonButton) Recruit(Units[button - Buildable.Length], issue);
+                else BuyWagon(issue);
             }
 
             _buildings.ClearRanges();
@@ -167,6 +170,33 @@ namespace RTS.Client
             if (trainer >= 0) issue(new RecruitCommand(_player, trainer, type));
         }
 
+        // The main building or outpost with the fewest wagons that can take another, or -1.
+        int WagonHome()
+        {
+            var best = -1;
+            var fewest = int.MaxValue;
+            for (var i = 0; i < _world.BuildingCount; i++)
+            {
+                if (!_world.CanBuyWagon(_player, i)) continue;
+                var wagons = 0;
+                for (var w = 0; w < _world.WagonCount; w++)
+                {
+                    var wagon = _world.Wagon(w);
+                    if (wagon.Building == i && wagon.Health > 0f) wagons++;
+                }
+                if (wagons >= fewest) continue;
+                best = i;
+                fewest = wagons;
+            }
+            return best;
+        }
+
+        void BuyWagon(Action<Command> issue)
+        {
+            var home = WagonHome();
+            if (home >= 0) issue(new BuyWagonCommand(_player, home));
+        }
+
         void OnGUI()
         {
             if (_world == null) return;
@@ -190,6 +220,8 @@ namespace RTS.Client
                     _world.Building(trainer).Queued < _rules.Economy.MaxQueue;
                 GUI.Box(ButtonRect(Buildable.Length + i), $"{Keys[type]}  {Names[type]} ({unit.Cost})");
             }
+            GUI.enabled = WagonHome() >= 0;
+            GUI.Box(ButtonRect(WagonButton), $"P  Trade wagon ({_rules.Economy.WagonCost})");
             GUI.enabled = true;
 
             for (var i = 0; i < _world.BuildingCount; i++)

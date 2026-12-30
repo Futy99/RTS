@@ -46,6 +46,7 @@ namespace RTS.Sim
         const float WallMetres = 1.5f;
         const float SiteMetres = 3f;
         const float SitePenalty = 100f;
+        const float Sample = 0.2f;
 
         readonly NavGrid _grid;
         readonly IReadOnlyList<Vector2> _sites;
@@ -74,7 +75,7 @@ namespace RTS.Sim
             {
                 // Found from the building outwards, so the list already starts at the edge.
                 var cells = Search(building, OnEdge);
-                if (cells != null) building.Road = Lay(cells);
+                if (cells != null) building.Road = Lay(Straighten(cells));
                 return;
             }
             if (building.Type != BuildingType.Outpost) return;
@@ -84,9 +85,7 @@ namespace RTS.Sim
             var trunk = new HashSet<int>(main.Cells);
             var spur = Search(building, trunk.Contains);
             if (spur == null) return;
-            var route = main.Cells.GetRange(0, main.Cells.IndexOf(spur[0]));
-            route.AddRange(spur);
-            building.Road = Lay(route);
+            building.Road = Branch(main, spur[0], Lay(Straighten(spur)));
         }
 
         static Road MainRoad(SimState state, PlayerId owner)
@@ -105,15 +104,82 @@ namespace RTS.Sim
             return x == 0 || y == 0 || x == _grid.Width - 1 || y == _grid.Height - 1;
         }
 
-        Road Lay(List<int> cells)
+        // The trunk as far as the join, then the spur.
+        Road Branch(Road trunk, int join, Road spur)
         {
-            // Only the corners matter.
-            var points = new List<Vector2>();
-            for (var i = 0; i < cells.Count; i++)
+            var at = Centre(join);
+            var segment = 1;
+            var nearest = float.MaxValue;
+            for (var i = 1; i < trunk.Points.Length; i++)
             {
-                _road[cells[i]] = true;
-                if (i > 0 && i < cells.Count - 1 && cells[i] - cells[i - 1] == cells[i + 1] - cells[i]) continue;
-                points.Add(_grid.CellCentre(cells[i] % _grid.Width, cells[i] / _grid.Width));
+                var from = trunk.Points[i - 1];
+                var along = trunk.Points[i] - from;
+                var t = Math.Clamp(Vector2.Dot(at - from, along) / along.LengthSquared(), 0f, 1f);
+                var distance = Vector2.DistanceSquared(at, from + along * t);
+                if (distance >= nearest) continue;
+                segment = i;
+                nearest = distance;
+            }
+
+            var points = new List<Vector2>();
+            for (var i = 0; i < segment; i++) points.Add(trunk.Points[i]);
+            foreach (var point in spur.Points)
+                if (Vector2.DistanceSquared(point, points[points.Count - 1]) > 0.01f)
+                    points.Add(point);
+            var cells = trunk.Cells.GetRange(0, trunk.Cells.IndexOf(join));
+            cells.AddRange(spur.Cells);
+            return new Road(points.ToArray(), cells);
+        }
+
+        // Grid paths zig-zag, so cut each run short wherever a straight line is as good.
+        List<Vector2> Straighten(List<int> cells)
+        {
+            var points = new List<Vector2> { Centre(cells[0]) };
+            var i = 0;
+            while (i < cells.Count - 1)
+            {
+                var furthest = i + 1;
+                // Never closer to walls than the path it replaces.
+                var room = Math.Min(WallMetres, _grid.Clearance(Centre(cells[i])));
+                for (var j = i + 1; j < cells.Count; j++)
+                {
+                    room = Math.Min(room, _grid.Clearance(Centre(cells[j])));
+                    if (Clear(Centre(cells[i]), Centre(cells[j]), room)) furthest = j;
+                }
+                i = furthest;
+                points.Add(Centre(cells[i]));
+            }
+            return points;
+        }
+
+        bool Clear(Vector2 from, Vector2 to, float room)
+        {
+            var steps = (int)(Vector2.Distance(from, to) / Sample) + 1;
+            for (var i = 0; i <= steps; i++)
+            {
+                var point = Vector2.Lerp(from, to, i / (float)steps);
+                if (!_grid.IsWalkable(point) || _grid.Clearance(point) < room || NearSite(point)) return false;
+            }
+            return true;
+        }
+
+        Vector2 Centre(int cell) => _grid.CellCentre(cell % _grid.Width, cell / _grid.Width);
+
+        // Marks the cells under the line through the points.
+        Road Lay(List<Vector2> points)
+        {
+            var cells = new List<int>();
+            for (var p = 1; p < points.Count; p++)
+            {
+                var steps = (int)(Vector2.Distance(points[p - 1], points[p]) / Sample) + 1;
+                for (var i = 0; i <= steps; i++)
+                {
+                    _grid.CellOf(Vector2.Lerp(points[p - 1], points[p], i / (float)steps), out var x, out var y);
+                    var cell = y * _grid.Width + x;
+                    if (cells.Count > 0 && cells[cells.Count - 1] == cell) continue;
+                    cells.Add(cell);
+                    _road[cell] = true;
+                }
             }
             return new Road(points.ToArray(), cells);
         }

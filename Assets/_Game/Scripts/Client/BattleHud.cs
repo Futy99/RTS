@@ -48,7 +48,7 @@ namespace RTS.Client
             GUI.color = Color.white;
             var y = Screen.height - 28f;
             GUI.Label(new Rect(10f, y, 900f, 20f),
-                "Right click: move / attack / build. Z X C V B: formations. " +
+                "Right click: move / attack / raid / build. Z X C V B: formations. " +
                 "F G H: stance. Space: pause  [ ]: speed  F5: restart");
             for (var i = _selection.Current.Count - 1; i >= 0; i--)
             {
@@ -61,11 +61,39 @@ namespace RTS.Client
             }
 
             DrawBuildings();
+            DrawWagons();
 
             if (_world.Winner < 0) return;
             GUI.color = Color.white;
             GUI.Label(new Rect(0f, Screen.height * 0.3f, Screen.width, 60f),
                 _world.Winner == _player.Value ? "Victory  -  F5 to restart" : "Defeat  -  F5 to restart", _banner);
+        }
+
+        // Only the damaged ones: a label on every wagon would be noise.
+        void DrawWagons()
+        {
+            for (var w = 0; w < _world.WagonCount; w++)
+            {
+                var wagon = _world.Wagon(w);
+                if (wagon.Health <= 0f || wagon.Health >= wagon.MaxHealth) continue;
+                var point = _camera.WorldToScreenPoint(new Vector3(wagon.Position.X, 2.5f, wagon.Position.Y));
+                if (point.z <= 0f) continue;
+                GUI.color = wagon.Owner.Equals(_player) ? new Color(0.6f, 0.8f, 1f) : new Color(1f, 0.6f, 0.55f);
+                GUI.Label(new Rect(point.x - 80f, Screen.height - point.y - 20f, 160f, 20f),
+                    $"Wagon {Mathf.CeilToInt(wagon.Health)}/{(int)wagon.MaxHealth}", _label);
+            }
+            GUI.color = Color.white;
+        }
+
+        int Wagons(int building)
+        {
+            var count = 0;
+            for (var w = 0; w < _world.WagonCount; w++)
+            {
+                var wagon = _world.Wagon(w);
+                if (wagon.Building == building && wagon.Health > 0f) count++;
+            }
+            return count;
         }
 
         void DrawBuildings()
@@ -81,6 +109,7 @@ namespace RTS.Client
                 var state = !building.Built ? $"{(int)(building.BuildProgress * 100f)}% built"
                     : "";
                 var health = $"{Mathf.CeilToInt(building.Health)}/{(int)building.MaxHealth}";
+                if (building.Owner.Equals(_player) && _world.RoadLength(i) > 0) state += $"wagons {Wagons(i)}";
                 GUI.color = building.Owner.Equals(_player) ? new Color(0.6f, 0.8f, 1f) : new Color(1f, 0.6f, 0.55f);
                 GUI.Label(new Rect(point.x - 100f, Screen.height - point.y - 20f, 200f, 20f), $"{name}  {state}  {health}", _label);
             }

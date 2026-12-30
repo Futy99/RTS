@@ -132,7 +132,7 @@ namespace RTS.App
 
             _renderer.Draw(Simulation, _orders.Selection, _accumulator / Simulation.TickSeconds, seconds);
             _arrows.Draw(seconds);
-            _buildingView.Draw(Simulation);
+            _buildingView.Draw(Simulation, _accumulator / Simulation.TickSeconds);
         }
     }
 }

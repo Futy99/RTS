@@ -8,7 +8,8 @@ using Numerics = System.Numerics;
 namespace RTS.Client
 {
     /// <summary>
-    /// Left click or drag selects, Shift adds. Right click moves or attacks, right drag also sets facing.
+    /// Left click or drag selects, Shift adds. Right click moves or attacks (squads, wagons, buildings), right drag
+    /// also sets facing.
     /// Ctrl+1-9 assigns a group, 1-9 recalls it. Z, X, C, V: line, loose, wedge, square. B: shield or spear wall. F, G, H: aggressive, defend, hold.
     /// </summary>
     public sealed class SquadOrders
@@ -29,6 +30,7 @@ namespace RTS.Client
         bool _ordering;
         SquadId? _attack;
         int _razing = -1;
+        int _raiding = -1;
         int _building = -1;
         float _previewAge = float.MaxValue;
 
@@ -87,10 +89,12 @@ namespace RTS.Client
                 _ordering = true;
                 _orderStart = pointer;
                 _attack = EnemyAt(camera, world, player, pointer);
-                _razing = _attack.HasValue ? -1 : BuildingAt(camera, world, pointer, b => !b.Owner.Equals(player));
-                _building = _attack.HasValue || _razing >= 0 || !BuildersSelected(world) ? -1
+                _raiding = _attack.HasValue ? -1 : WagonAt(camera, world, player, pointer);
+                _razing = _attack.HasValue || _raiding >= 0 ? -1
+                    : BuildingAt(camera, world, pointer, b => !b.Owner.Equals(player));
+                _building = _attack.HasValue || _raiding >= 0 || _razing >= 0 || !BuildersSelected(world) ? -1
                     : BuildingAt(camera, world, pointer, b => b.Owner.Equals(player) && !b.Built);
-                if (_attack.HasValue || _razing >= 0 || _building >= 0) _previewAge = float.MaxValue;
+                if (_attack.HasValue || _raiding >= 0 || _razing >= 0 || _building >= 0) _previewAge = float.MaxValue;
             }
             if (!_ordering) return;
 
@@ -103,6 +107,14 @@ namespace RTS.Client
                 foreach (var squad in Selection.Current)
                     if (world.Squad(squad.Value).Type == UnitType.Builders)
                         issue(new BuildCommand(player, squad, _building));
+                return;
+            }
+            if (_raiding >= 0)
+            {
+                if (!released) return;
+                _ordering = false;
+                foreach (var squad in Selection.Current)
+                    issue(new AttackWagonCommand(player, squad, _raiding));
                 return;
             }
             if (_razing >= 0)
@@ -149,6 +161,24 @@ namespace RTS.Client
                     best = distance;
                     found = squad.Id;
                 }
+            }
+            return found;
+        }
+
+        // The enemy wagon nearest the pointer, or -1.
+        static int WagonAt(Camera camera, IWorldView world, PlayerId player, Vector2 pointer)
+        {
+            var found = -1;
+            var best = PickPixels;
+            for (var w = 0; w < world.WagonCount; w++)
+            {
+                var wagon = world.Wagon(w);
+                if (wagon.Owner.Equals(player) || wagon.Health <= 0f) continue;
+                var point = camera.WorldToScreenPoint(new Vector3(wagon.Position.X, 0.8f, wagon.Position.Y));
+                var distance = Vector2.Distance(point, pointer);
+                if (point.z <= 0f || distance >= best) continue;
+                best = distance;
+                found = w;
             }
             return found;
         }

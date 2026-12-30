@@ -99,6 +99,16 @@ namespace RTS.Tests
         }
 
         [Test]
+        public void Road_RunsStraightInTheOpen()
+        {
+            var battle = new Battle(Rich());
+            battle.Building(Blue, BuildingType.Main, 0, -45);
+            var outpost = battle.Building(Blue, BuildingType.Outpost, 31, -10);
+            // The main road as far as the turn-off, then one straight run.
+            Assert.LessOrEqual(battle.Sim.RoadLength(outpost), 4);
+        }
+
+        [Test]
         public void Road_LeavesSitesFree()
         {
             var site = new Vector2(0, -52);

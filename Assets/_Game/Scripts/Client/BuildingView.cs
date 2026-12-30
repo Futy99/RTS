@@ -5,7 +5,8 @@ using UnityEngine;
 namespace RTS.Client
 {
     /// <summary>
-    /// Buildings as blocks that rise while being built and fall to rubble when destroyed, the resource sites,
+    /// Buildings as blocks that rise while being built and fall to rubble when destroyed, the resource sites, the
+    /// roads and wagons,
     /// and while something is being placed, the ghost and the range circles.
     /// </summary>
     public sealed class BuildingView : MonoBehaviour
@@ -25,6 +26,7 @@ namespace RTS.Client
         bool _sitesDrawn;
         Transform _ghost;
         MaterialPropertyBlock _color;
+        TradeView _trade;
 
         public static float Height(BuildingType type) => type switch
         {
@@ -34,9 +36,12 @@ namespace RTS.Client
             _ => 3f,
         };
 
-        public void Draw(IWorldView world)
+        /// <param name="alpha">How far the frame is from the last tick towards the next.</param>
+        public void Draw(IWorldView world, float alpha)
         {
             if (!_sitesDrawn) DrawSites(world);
+            _trade ??= new TradeView(transform, _playerMaterials, _siteMaterial);
+            _trade.Draw(world, alpha);
             for (var i = 0; i < world.BuildingCount; i++)
             {
                 var building = world.Building(i);
