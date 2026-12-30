@@ -17,3 +17,13 @@ Things to do later that aren't in the current plan. Remove an item when it ships
   before attacking again.
 - Buildings are plain blocks; no hit or collapse effects.
 - Very large battles still have one-off slow ticks (26 ms at 1,000 soldiers).
+
+## From the user's first playtest (2026-12-30)
+
+- Matches aren't entertaining yet. Come back to how units behave, control and feel once the systems exist.
+- Unit health bars and unit experience (XP isn't in the GDD; needs design).
+- Proper in-game menus for buildings and units, and a settings menu including graphics.
+- Art and effects, after the systems.
+- Maps will be generated and much bigger (spec Phase 5); the current map is only a prototype.
+- The test build makes the PC fans very loud. Likely cause: the build has no frame cap (VSync is off in the `PC`
+  quality level and only the Editor is capped). Also check how efficiently it runs.

@@ -10,7 +10,7 @@ user decides something, and before a context reset. History belongs in git and t
 | 0 Foundation | Done |
 | 1 Movement and rendering | Done; the user tried it and said everything seems OK |
 | 2 Combat (fun gate) | Done; the user accepted it "for now" and said to go on |
-| 3 MVP skirmish | **Built. The user hasn't played it.** |
+| 3 MVP skirmish | Built. The user played it: "a start", not entertaining yet; keep building systems |
 | 4–6 | Not started |
 
 - Branch: `phase-3-skirmish` (contains Phases 0–2). `main` is still the initial commit; nothing merged.
@@ -28,11 +28,10 @@ Use the brainstorming skill; one question at a time, design only, no code until 
 - Read spec §8 (Phase 4) and the open decisions M9–M15 in §6.2, plus GDD §4–7 and §18 in `../design.txt`.
 - M10 (what an outpost is) comes first: workers, roads, wagons and build areas all hang on it.
 - Phase 4 is large. Propose splitting it (e.g. economy and logistics, then territory and VP, then fog and walls).
-- They haven't played a Phase 3 match yet; ask whether they have, since it may change priorities.
-- The two-process replication spike (throwaway, end of Phase 3 in spec §8) is still not done.
 
 ## Decisions
 
+- 2026-12-30: build the basic systems first, then improve unit behaviour and feel one item at a time (`BACKLOG.md`).
 - Architecture proposal approved. Its working assumptions (M1, M3–M5) apply as tunable values.
 - M3: friendly squads pass through each other slowly; enemy squads block.
 - M2: reference PC is the development machine; weaker setups get tested later.
