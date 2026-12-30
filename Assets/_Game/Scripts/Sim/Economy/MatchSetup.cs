@@ -17,9 +17,9 @@ namespace RTS.Sim
                 yield return new SpawnBuildingCommand(player, BuildingType.Main,
                     new Vector2(0f, north * BaseDistance));
                 var facing = new Vector2(0f, -north);
-                yield return new SpawnSquadCommand(player, new Vector2(-6f, north * (BaseDistance - 10f)), facing,
+                yield return new SpawnSquadCommand(player, new Vector2(north * 6f, north * (BaseDistance - 10f)), facing,
                     rules[UnitType.Spearmen].SquadSize, UnitType.Spearmen);
-                yield return new SpawnSquadCommand(player, new Vector2(6f, north * (BaseDistance - 10f)), facing,
+                yield return new SpawnSquadCommand(player, new Vector2(-north * 6f, north * (BaseDistance - 10f)), facing,
                     rules[UnitType.Swordsmen].SquadSize, UnitType.Swordsmen);
             }
         }

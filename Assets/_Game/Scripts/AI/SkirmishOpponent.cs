@@ -65,7 +65,7 @@ namespace RTS.AI
             for (var step = 0; step < 8; step++)
             {
                 var angle = (step % 2 == 0 ? 1 : -1) * ((step + 1) / 2) * MathF.PI / 4f;
-                var spot = home + new Vector2(MathF.Sin(angle), MathF.Cos(angle) * forward) * distance;
+                var spot = home + new Vector2(MathF.Sin(angle), MathF.Cos(angle)) * (forward * distance);
                 if (!world.CanPlace(_player, BuildingType.Barracks, spot)) continue;
                 issue(new PlaceBuildingCommand(_player, BuildingType.Barracks, spot));
                 return;

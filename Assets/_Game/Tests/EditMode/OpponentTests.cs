@@ -12,7 +12,7 @@ namespace RTS.Tests
         /// <summary>The opening the game uses, on the game's map and numbers. Blue is south and does nothing.</summary>
         static Simulation Match(uint seed)
         {
-            var map = UnityEditor.AssetDatabase.LoadAssetAtPath<MapAsset>("Assets/_Game/Data/TestMap.asset");
+            var map = UnityEditor.AssetDatabase.LoadAssetAtPath<MapAsset>("Assets/_Game/Data/SkirmishMap.asset");
             var rules = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesAsset>("Assets/_Game/Data/CombatRules.asset");
             var sim = new Simulation(seed, map.ToDefinition(), rules.Rules);
             foreach (var command in MatchSetup.Opening(rules.Rules)) sim.Enqueue(command);

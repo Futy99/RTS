@@ -406,7 +406,7 @@ MonoBehaviour:
   _orderPreview: {fileID: 1198900237}
   _buildingView: {fileID: 1198900242}
   _commandPanel: {fileID: 1198900241}
-  _map: {fileID: 11400000, guid: 5a4de0de9aef5f8408d5b1abb089be0e, type: 2}
+  _map: {fileID: 11400000, guid: 103b27c15ed55334e9dbf608e7233819, type: 2}
   _rules: {fileID: 11400000, guid: 54c51a0ec88b29d4a9175e03e7649475, type: 2}
   _camera: {fileID: 1199287895}
   _seed: 1
