@@ -1,0 +1,6 @@
+{
+    "name": "RTS.Client",
+    "rootNamespace": "RTS.Client",
+    "references": ["RTS.Sim", "Unity.InputSystem"],
+    "autoReferenced": false
+}
