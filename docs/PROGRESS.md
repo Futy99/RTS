@@ -22,12 +22,14 @@ user decides something, and before a context reset. History belongs in git and t
 
 ## Next step
 
-The design for Phase 4 slice 1 is in `superpowers/specs/2026-12-30-economy-logistics-design.md`, **waiting for
-the user's approval**. No feature code until then. After approval: write the step 1 plan (writing-plans skill).
+Build Phase 4 slice 1, step 1 (builders, outposts, depots) from
+`superpowers/plans/2026-12-30-phase-4-step-1-building.md`, on branch `phase-4-building`. The design is approved:
+`superpowers/specs/2026-12-30-economy-logistics-design.md`. Step 2 (roads and trade wagons) needs its own plan.
 
 - The two-process replication spike (throwaway, end of Phase 3 in spec §8) is still not done.
 
 ## Decisions
+
 
 - 2026-12-30: Phase 4 in three slices; slice 1 in two steps (building, then trade). Wagons are their own entity.
 - 2026-12-30: build the basic systems first, then improve unit behaviour and feel one item at a time (`BACKLOG.md`).

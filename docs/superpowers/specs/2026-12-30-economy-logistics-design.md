@@ -1,6 +1,6 @@
 # Phase 4, slice 1: building, outposts and trade
 
-**Status:** waiting for the user's approval. Written 2026-12-30.
+**Status:** approved by the user 2026-12-30, including the wagon income rule.
 **Source:** conversation with the user, `../design.txt` §4–6, and the architecture spec. Lines marked
 *(call)* were filled in by Claude, not decided by the user.
 
@@ -57,7 +57,7 @@ and can't be built on *(call)*. They don't speed up soldiers *(call)*.
 **Trade wagons:** bought at the main building or a finished outpost, at most 3 each. They can't be controlled.
 A wagon drives from the map edge to its building, pays its load on arrival, drives back empty and repeats
 *(call: the return trip)*. The load grows with the road's length, so every wagon earns about the same per minute:
-a long road costs nothing extra in income but is more exposed *(call, open: see review note below)*.
+a long road costs nothing extra in income but is more exposed *(approved)*.
 
 **Raiding:** enemy soldiers can be ordered to attack a wagon, and idle ones hit wagons in reach; archers
 shoot them *(call)*. Wagons never stop, flee or get blocked. A destroyed wagon loses its load and must be
