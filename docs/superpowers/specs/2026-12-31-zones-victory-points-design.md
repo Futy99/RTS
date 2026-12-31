@@ -1,6 +1,6 @@
 # Phase 4, slice 2: zone capture and Victory Points
 
-**Status:** written from the conversation, waiting for the user's approval.
+**Status:** approved by the user 2026-12-31.
 **Source:** conversation with the user, `../design.txt` §7 and the architecture spec §4.4. Lines marked
 *(call)* were filled in by Claude; the other numbers are placeholders the user saw and let stand.
 
