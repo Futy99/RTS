@@ -171,3 +171,7 @@ MonoBehaviour:
         Health: 800
         Cost: 150
         BuildSeconds: 20
+    Territory:
+      CaptureSeconds: 20
+      StartingPoints: 200
+      DrainSeconds: 3

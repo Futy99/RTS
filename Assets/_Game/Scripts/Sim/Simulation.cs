@@ -64,7 +64,8 @@ namespace RTS.Sim
             _archery = new Archery(_state, _rules, _random);
             _casualties = new Casualties(_state);
             _trade = new Trade(_state, _rules);
-            _construction = new Construction(_state, _rules, _grid, _pathfinder, new Roads(_grid, map.Sites), map.Sites, _trade);
+            _construction = new Construction(_state, _rules, _grid, _pathfinder, new Roads(_grid, map.Sites), map.Sites, _trade,
+                map.Zones);
             _production = new Production(_state, _rules, _construction);
             _siege = new Siege(_state, _rules, _construction);
             _zones = map.Zones;

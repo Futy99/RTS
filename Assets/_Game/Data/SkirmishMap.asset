@@ -21,7 +21,11 @@ MonoBehaviour:
     height: 8
   - x: 36
     y: 60
-    width: 56
+    width: 24
+    height: 8
+  - x: 68
+    y: 60
+    width: 24
     height: 8
   - x: 100
     y: 60
@@ -42,3 +46,10 @@ MonoBehaviour:
   - {x: -35, y: 15}
   - {x: -32, y: -10}
   - {x: 32, y: 10}
+  _zones:
+  - centre: {x: -32, y: 0}
+    radius: 8
+  - centre: {x: 0, y: 0}
+    radius: 8
+  - centre: {x: 32, y: 0}
+    radius: 8

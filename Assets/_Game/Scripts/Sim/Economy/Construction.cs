@@ -16,9 +16,11 @@ namespace RTS.Sim
         readonly Roads _roads;
         readonly Trade _trade;
         readonly IReadOnlyList<Vector2> _sites;
+        readonly IReadOnlyList<ZoneDefinition> _zones;
 
         public Construction(SimState state, CombatRules rules, NavGrid grid, Pathfinder pathfinder, Roads roads,
-            IReadOnlyList<Vector2> sites, Trade trade)
+            IReadOnlyList<Vector2> sites, Trade trade,
+            IReadOnlyList<ZoneDefinition> zones)
         {
             _state = state;
             _rules = rules;
@@ -27,6 +29,7 @@ namespace RTS.Sim
             _roads = roads;
             _trade = trade;
             _sites = sites;
+            _zones = zones;
         }
 
         public bool CanPlace(PlayerId player, BuildingType type, Vector2 position)
@@ -36,6 +39,7 @@ namespace RTS.Sim
             var definition = _rules.Economy[type];
             if (_state.Supply[player.Value] < definition.Cost) return false;
             Footprint(definition.Size, position, out var x, out var y, out var centre);
+            if (CoversZone(definition.Size, centre)) return false;
             // A free metre all round, so buildings can't be joined into walls.
             // Outposts go anywhere the enemy isn't; everything else needs your own range too.
             return !InRange(player, centre, false) &&
@@ -174,6 +178,18 @@ namespace RTS.Sim
                     EconomyRules.SiteSnapMetres * EconomyRules.SiteSnapMetres) continue;
                 position = site;
                 return true;
+            }
+            return false;
+        }
+
+        // Touching a zone's edge is allowed: depot sites sit right against one.
+        bool CoversZone(int size, Vector2 centre)
+        {
+            var half = new Vector2(size * 0.5f);
+            foreach (var zone in _zones)
+            {
+                var closest = Vector2.Clamp(zone.Centre, centre - half, centre + half);
+                if (Vector2.DistanceSquared(closest, zone.Centre) < zone.Radius * zone.Radius) return true;
             }
             return false;
         }

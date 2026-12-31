@@ -154,6 +154,46 @@ namespace RTS.Tests
         }
 
         [Test]
+        public void Placement_InsideZone_Refused()
+        {
+            var battle = new Battle(map: Map());
+            battle.Building(Blue, BuildingType.Main, 0f, -20f);
+            var edge = 8f + new EconomyRules()[BuildingType.Barracks].Size * 0.5f;
+            Command Place(float y) => new PlaceBuildingCommand(Blue, BuildingType.Barracks, new Vector2(0f, y));
+            Assert.IsFalse(battle.Accepts(Place(-edge + 1f)), "into the zone");
+            Assert.IsTrue(battle.Accepts(Place(-edge - 1f)), "clear of it");
+        }
+
+        static MapDefinition Skirmish2() => UnityEditor.AssetDatabase
+            .LoadAssetAtPath<RTS.Content.MapAsset>("Assets/_Game/Data/SkirmishMap.asset").ToDefinition();
+
+        [Test]
+        public void SkirmishZones_AreSymmetricAndOpen()
+        {
+            var map = Skirmish2();
+            Assert.AreEqual(3, map.Zones.Count);
+            foreach (var zone in map.Zones)
+            {
+                var mirrored = false;
+                foreach (var other in map.Zones) mirrored |= other.Centre == -zone.Centre && other.Radius == zone.Radius;
+                Assert.IsTrue(mirrored, $"zone {zone.Centre}");
+                Assert.IsFalse(map.IsBlocked((int)zone.Centre.X + map.Width / 2, (int)zone.Centre.Y + map.Height / 2),
+                    $"zone {zone.Centre}");
+            }
+        }
+
+        [Test]
+        public void SkirmishMap_MiddleCrossing_IsUsed()
+        {
+            var battle = new Battle(map: Skirmish2());
+            var blue = battle.Spawn(Blue, UnitType.Spearmen, 0f, -15f);
+            battle.Move(blue, 0f, 15f);
+            // The way round by a side bridge is more than twice as long.
+            battle.Run(10f);
+            Assert.Less(Vector2.Distance(battle[blue].Position, new Vector2(0f, 15f)), 1f);
+        }
+
+        [Test]
         public void Map_WithoutZones_HasNone()
         {
             var battle = new Battle();
