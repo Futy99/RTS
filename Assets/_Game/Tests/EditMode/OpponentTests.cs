@@ -85,6 +85,66 @@ namespace RTS.Tests
             Assert.AreEqual(0, sim.RejectedCommands);
         }
 
+        /// <summary>One zone in the middle, Red's main building to the north, and no Supply to recruit with.</summary>
+        static Battle OneZone()
+        {
+            var rules = Copy();
+            rules.Economy.StartingSupply = 0f;
+            rules.Economy.IncomePerSecond = 0f;
+            var zones = new[] { new ZoneDefinition(Vector2.Zero, 8f) };
+            var battle = new Battle(rules, new MapDefinition(128, 128, new bool[128 * 128], zones: zones));
+            battle.Building(Red, BuildingType.Main, 0f, 45f);
+            return battle;
+        }
+
+        static void Think(Battle battle, SkirmishOpponent opponent, float seconds)
+        {
+            for (var t = 0; t < (int)(seconds * Simulation.TicksPerSecond); t++)
+            {
+                opponent.Think(battle.Sim, battle.Sim.Enqueue);
+                battle.Sim.Step();
+            }
+        }
+
+        [Test]
+        public void Opponent_ReturnsToZone_AfterDefendingHome()
+        {
+            var battle = OneZone();
+            var opponent = new SkirmishOpponent(Red, Copy());
+            battle.Spawn(Red, UnitType.Spearmen, 0f, 35f);
+            Think(battle, opponent, 2f);
+            battle.Spawn(Blue, UnitType.Swordsmen, 0f, 22f, 2);
+            Think(battle, opponent, 90f);
+            Assert.AreEqual(1, battle.Sim.Zone(0).Owner);
+        }
+
+        [Test]
+        public void Opponent_TakesZone_AfterShootingItsDefenders()
+        {
+            var battle = OneZone();
+            var opponent = new SkirmishOpponent(Red, Copy());
+            battle.Spawn(Red, UnitType.Archers, 0f, 40f);
+            // The defenders turn up once the archers are marching.
+            Think(battle, opponent, 1f);
+            var blue = battle.Spawn(Blue, UnitType.Spearmen, 0f, 0f, 3);
+            battle.Stance(blue, Stance.Hold);
+            Think(battle, opponent, 120f);
+            Assert.AreEqual(1, battle.Sim.Zone(0).Owner);
+        }
+
+        [Test]
+        public void Opponent_PullsSquadOffABuilding_ForZone()
+        {
+            var battle = OneZone();
+            var outpost = battle.Building(Blue, BuildingType.Outpost, 40f, -40f);
+            var red = battle.Spawn(Red, UnitType.Spearmen, 0f, 35f);
+            battle.Move(red, 0f, 0f);
+            battle.Run(1f);
+            battle.Sim.Enqueue(new AttackBuildingCommand(Red, red, outpost));
+            Think(battle, new SkirmishOpponent(Red, Copy()), 60f);
+            Assert.AreEqual(1, battle.Sim.Zone(0).Owner);
+        }
+
         [Test]
         public void Opponent_OnlyCommandsItsOwnSide()
         {

@@ -407,7 +407,7 @@ namespace RTS.AI
                 var squad = world.Squad(s);
                 if (!squad.Owner.Equals(_player) || squad.Alive == 0 || squad.Type == UnitType.Builders ||
                     _onZones.Contains(s)) continue;
-                if (committed ? !Inside(zone, squad.Destination) && !Targets(world, squad, zone)
+                if (committed ? !Holding(squad, zone) && !Targets(world, squad, zone)
                     : squad.Fighting || squad.TargetWagon >= 0) continue;
                 var distance = Vector2.DistanceSquared(squad.Position, zone.Position);
                 if (distance >= bestDistance) continue;
@@ -423,9 +423,15 @@ namespace RTS.AI
             if (squad.Fighting || Targets(world, squad, zone)) return;
             var enemy = BestEnemy(world, squad, zone.Radius, zone.Position);
             if (enemy >= 0) issue(new AttackSquadCommand(_player, squad.Id, new SquadId(enemy)));
-            else if (!Inside(zone, squad.Destination))
+            else if (!Holding(squad, zone))
                 issue(new MoveSquadCommand(_player, squad.Id, zone.Position));
         }
+
+        // Standing in the zone or on the way there, with no errand elsewhere. A squad's destination alone says
+        // nothing: it outlives the move order it came from.
+        static bool Holding(SquadState squad, ZoneState zone) =>
+            squad.TargetBuilding < 0 && squad.TargetWagon < 0 &&
+            Inside(zone, squad.Moving ? squad.Destination : squad.Position);
 
         static bool Inside(ZoneState zone, Vector2 point) =>
             Vector2.DistanceSquared(zone.Position, point) <= zone.Radius * zone.Radius;

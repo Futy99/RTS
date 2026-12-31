@@ -15,12 +15,12 @@ user decides something, and before a context reset. History belongs in git and t
 | 5–6 | Not started |
 
 - Branch: `phase-4-building` (contains Phases 0–3). `main` is still the initial commit; nothing merged.
-- 172 EditMode tests pass. Performance is in `performance.md`.
+- 175 EditMode tests pass. Performance is in `performance.md`.
 - A match: builders put up a barracks, outposts and depots; buy wagons and recruit; destroy the enemy main
   building. Keys: `Q` barracks, `E` outpost, `I` depot, `O` builders, `P` wagon; right click a foundation with
   builders to work on it, or an enemy wagon to raid it. Three zones on the river crossings: owned ones drain
   the other side's 200 points; move squads in to capture.
-- No independent code review of Phases 2–4 (self-review only).
+- Phase 4 slice 2 had an independent review; Phases 2–3 and slice 1 only self-review.
 
 ## Next step
 
