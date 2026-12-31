@@ -14,7 +14,7 @@ user decides something, and before a context reset. History belongs in git and t
 | 4 Economy and logistics | Slice 1 accepted "for now". Slice 2 (zones, Victory Points) built; the user hasn't tried it |
 | 5–6 | Not started |
 
-- Branch: `phase-4-building` (contains Phases 0–3). `main` is still the initial commit; nothing merged.
+- Everything through Phase 4 slice 2 is merged into local `main`; not pushed (GitHub rejected the login).
 - 175 EditMode tests pass. Performance is in `performance.md`.
 - A match: builders put up a barracks, outposts and depots; buy wagons and recruit; destroy the enemy main
   building. Keys: `Q` barracks, `E` outpost, `I` depot, `O` builders, `P` wagon; right click a foundation with
