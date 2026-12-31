@@ -69,6 +69,7 @@ namespace RTS.Sim
             _siege = new Siege(_state, _rules, _construction);
             _zones = map.Zones;
             _territory = new Territory(_state, _rules, _zones);
+            Array.Fill(_state.Points, _rules.Territory.StartingPoints);
         }
 
         public int Tick { get; private set; }
@@ -118,6 +119,7 @@ namespace RTS.Sim
 
         public int Winner => _state.Winner;
         public float Supply(PlayerId player) => _state.Supply[player.Value];
+        public int VictoryPoints(PlayerId player) => _state.Points[player.Value];
         public int RoadLength(int building) => _state.Buildings[building].Road?.Points.Length ?? 0;
         public Vector2 RoadPoint(int building, int index) => _state.Buildings[building].Road.Points[index];
 
@@ -221,6 +223,12 @@ namespace RTS.Sim
                 Add(ref hash, BitConverter.SingleToInt32Bits(wagon.Health));
                 Add(ref hash, BitConverter.SingleToInt32Bits(wagon.Travelled));
                 Add(ref hash, wagon.Returning ? 1 : 0);
+            }
+            for (var i = 0; i < _state.HasHadMain.Length; i++)
+            {
+                if (!_state.HasHadMain[i]) continue;
+                Add(ref hash, _state.Points[i]);
+                Add(ref hash, _state.Drain[i]);
             }
             foreach (var zone in _state.Zones)
             {

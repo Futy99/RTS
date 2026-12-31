@@ -146,6 +146,8 @@ namespace RTS.Sim
         public readonly List<(BuildingData building, float amount)> BuildingDamage = new List<(BuildingData, float)>();
         public readonly float[] Supply = new float[256]; // per player
         public readonly bool[] HasHadMain = new bool[256];
+        public readonly int[] Points = new int[256]; // Victory Points left, per player
+        public readonly int[] Drain = new int[256]; // ticks of zone ownership against each player, not yet a point
         public int Winner = -1;
 
         // One row per soldier ever spawned; a soldier with no health is dead.

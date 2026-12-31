@@ -152,6 +152,7 @@ namespace RTS.Sim
         /// <summary>Capturable zones, placed by the map.</summary>
         int ZoneCount { get; }
         ZoneState Zone(int index);
+        int VictoryPoints(PlayerId player);
         /// <summary>Destroyed buildings keep their place.</summary>
         int BuildingCount { get; }
         BuildingState Building(int index);
