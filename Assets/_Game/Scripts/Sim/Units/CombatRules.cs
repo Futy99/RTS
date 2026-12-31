@@ -54,6 +54,7 @@ namespace RTS.Sim
         public float SoldierLeash = 5f;
 
         public EconomyRules Economy = new EconomyRules();
+        public TerritoryRules Territory = new TerritoryRules();
 
         public UnitDefinition this[UnitType type] => Units[(int)type];
     }

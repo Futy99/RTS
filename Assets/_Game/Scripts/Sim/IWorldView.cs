@@ -111,6 +111,28 @@ namespace RTS.Sim
         }
     }
 
+    public readonly struct ZoneState
+    {
+        public readonly Vector2 Position;
+        public readonly float Radius;
+        /// <summary>The owning player, or -1.</summary>
+        public readonly int Owner;
+        /// <summary>The player whose capture progress this is, or -1.</summary>
+        public readonly int Capturer;
+        public readonly float Progress; // 0 to 1
+        public readonly bool Contested;
+
+        public ZoneState(Vector2 position, float radius, int owner, int capturer, float progress, bool contested)
+        {
+            Position = position;
+            Radius = radius;
+            Owner = owner;
+            Capturer = capturer;
+            Progress = progress;
+            Contested = contested;
+        }
+    }
+
     /// <summary>Read-only access for presentation and AI. A network client can implement it too.</summary>
     public interface IWorldView
     {
@@ -127,6 +149,9 @@ namespace RTS.Sim
         /// <summary>Resource sites, fixed by the map.</summary>
         int SiteCount { get; }
         Vector2 Site(int index);
+        /// <summary>Capturable zones, placed by the map.</summary>
+        int ZoneCount { get; }
+        ZoneState Zone(int index);
         /// <summary>Destroyed buildings keep their place.</summary>
         int BuildingCount { get; }
         BuildingState Building(int index);

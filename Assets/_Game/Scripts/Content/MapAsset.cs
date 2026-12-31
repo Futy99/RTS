@@ -7,11 +7,21 @@ namespace RTS.Content
     [CreateAssetMenu(menuName = "RTS/Map")]
     public sealed class MapAsset : ScriptableObject
     {
+        [System.Serializable]
+        struct Zone
+        {
+            public Vector2 centre;
+            public float radius;
+        }
+
         [SerializeField] int _width = 128;
         [SerializeField] int _height = 128;
         [SerializeField] RectInt[] _blocked = System.Array.Empty<RectInt>();
         [Tooltip("Resource sites, in metres from the centre of the map.")]
         [SerializeField] Vector2[] _sites = System.Array.Empty<Vector2>();
+
+        [Tooltip("Capturable zones: centre in metres from the centre of the map, and radius.")]
+        [SerializeField] Zone[] _zones = System.Array.Empty<Zone>();
 
         public MapDefinition ToDefinition()
         {
@@ -23,7 +33,9 @@ namespace RTS.Content
                     cells[y * _width + x] = true;
             }
             return new MapDefinition(_width, _height, cells,
-                System.Array.ConvertAll(_sites, site => new System.Numerics.Vector2(site.x, site.y)));
+                System.Array.ConvertAll(_sites, site => new System.Numerics.Vector2(site.x, site.y)),
+                System.Array.ConvertAll(_zones, zone => new ZoneDefinition(
+                    new System.Numerics.Vector2(zone.centre.x, zone.centre.y), zone.radius)));
         }
     }
 }

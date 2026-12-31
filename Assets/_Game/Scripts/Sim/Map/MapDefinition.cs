@@ -13,8 +13,11 @@ namespace RTS.Sim
         public int Height { get; }
         /// <summary>Where resource depots can stand.</summary>
         public IReadOnlyList<Vector2> Sites { get; }
+        /// <summary>Circles that can be captured.</summary>
+        public IReadOnlyList<ZoneDefinition> Zones { get; }
 
-        public MapDefinition(int width, int height, bool[] blocked, Vector2[] sites = null)
+        public MapDefinition(int width, int height, bool[] blocked, Vector2[] sites = null,
+            ZoneDefinition[] zones = null)
         {
             if (width < 1 || height < 1 || blocked.Length != width * height)
                 throw new ArgumentException("Blocked cells don't match the map size.");
@@ -22,6 +25,7 @@ namespace RTS.Sim
             Height = height;
             _blocked = (bool[])blocked.Clone();
             Sites = sites == null ? Array.Empty<Vector2>() : (Vector2[])sites.Clone();
+            Zones = zones == null ? Array.Empty<ZoneDefinition>() : (ZoneDefinition[])zones.Clone();
         }
 
         public bool IsBlocked(int x, int y) => x < 0 || y < 0 || x >= Width || y >= Height || _blocked[y * Width + x];

@@ -125,8 +125,17 @@ namespace RTS.Sim
         }
     }
 
+    internal sealed class ZoneData
+    {
+        public int Owner = -1;
+        public int Capturer = -1; // whose progress it is; -1 without any
+        public int Progress; // ticks
+        public bool Contested;
+    }
+
     internal sealed class SimState
     {
+        public readonly List<ZoneData> Zones = new List<ZoneData>();
         public readonly List<SquadData> Squads = new List<SquadData>();
         public readonly List<ArrowData> Arrows = new List<ArrowData>();
         public readonly List<(int victim, float amount)> Damage = new List<(int, float)>();

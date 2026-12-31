@@ -43,6 +43,8 @@ namespace RTS.Sim
         readonly Production _production;
         readonly Siege _siege;
         readonly Trade _trade;
+        readonly Territory _territory;
+        readonly IReadOnlyList<ZoneDefinition> _zones;
         readonly List<SpawnSquadCommand> _trained = new List<SpawnSquadCommand>();
 
         public Simulation(uint seed) : this(seed, MapDefinition.Open(256, 256)) { }
@@ -65,6 +67,8 @@ namespace RTS.Sim
             _construction = new Construction(_state, _rules, _grid, _pathfinder, new Roads(_grid, map.Sites), map.Sites, _trade);
             _production = new Production(_state, _rules, _construction);
             _siege = new Siege(_state, _rules, _construction);
+            _zones = map.Zones;
+            _territory = new Territory(_state, _rules, _zones);
         }
 
         public int Tick { get; private set; }
@@ -92,6 +96,15 @@ namespace RTS.Sim
 
         public int SiteCount => _sites.Count;
         public Vector2 Site(int index) => _sites[index];
+        public int ZoneCount => _zones.Count;
+
+        public ZoneState Zone(int index)
+        {
+            var zone = _state.Zones[index];
+            return new ZoneState(_zones[index].Centre, _zones[index].Radius, zone.Owner, zone.Capturer,
+                (float)zone.Progress / _territory.CaptureTicks, zone.Contested);
+        }
+
         public int BuildingCount => _state.Buildings.Count;
         public int WagonCount => _state.Wagons.Count;
         public bool CanBuyWagon(PlayerId player, int building) => _trade.CanBuy(player, building);
@@ -143,6 +156,7 @@ namespace RTS.Sim
             _archery.Step(Tick);
             _casualties.Resolve();
             _siege.Resolve();
+            _territory.Step();
             // After the damage, so a wagon destroyed on arrival delivers nothing.
             _trade.Step(TickSeconds);
             _trained.Clear();
@@ -207,6 +221,12 @@ namespace RTS.Sim
                 Add(ref hash, BitConverter.SingleToInt32Bits(wagon.Health));
                 Add(ref hash, BitConverter.SingleToInt32Bits(wagon.Travelled));
                 Add(ref hash, wagon.Returning ? 1 : 0);
+            }
+            foreach (var zone in _state.Zones)
+            {
+                Add(ref hash, zone.Owner);
+                Add(ref hash, zone.Capturer);
+                Add(ref hash, zone.Progress);
             }
             return hash;
         }
