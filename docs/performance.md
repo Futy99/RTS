@@ -98,3 +98,14 @@ Same method as Phase 2, with roads and wagons in the game.
 | 1044 | 8.4 ms | 31 ms | 3.0 ms | 1.3 ms | 2.4 ms | 30 ms |
 
 **Budgets at 200+ soldiers (frame p95 ≤ 16.6 ms, tick p95 ≤ 4 ms): met.**
+
+## Phase 4 step 3 results (2026-12-31)
+
+Same method as Phase 2, with zones and Victory Points.
+
+| Soldiers | Frame p95 | Frame max | CPU p95 | GPU p95 | Tick p95 | Tick max |
+|---|---|---|---|---|---|---|
+| 244 | 8.3 ms | 9 ms | 1.2 ms | 0.8 ms | 0.51 ms | 5.0 ms |
+| 1044 | 8.3 ms | 22 ms | 2.4 ms | 1.1 ms | 1.8 ms | 21 ms |
+
+**Budgets at 200+ soldiers (frame p95 ≤ 16.6 ms, tick p95 ≤ 4 ms): met.**

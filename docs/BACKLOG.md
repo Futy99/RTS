@@ -25,6 +25,11 @@ Things to do later that aren't in the current plan. Remove an item when it ships
 - A squad already chasing a wagon is slow to catch it: it is no faster than the wagon unless mounted.
 - Very large battles still have one-off slow ticks (26 ms at 1,000 soldiers).
 
+## Zones
+
+- Nothing alerts you when a zone is being taken or your points are running low.
+- The computer opponent sends one squad per zone and doesn't weigh which zone matters.
+
 ## From the user's first playtest (2026-12-30)
 
 - Matches aren't entertaining yet. Come back to how units behave, control and feel once the systems exist.

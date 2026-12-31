@@ -62,11 +62,52 @@ namespace RTS.Client
 
             DrawBuildings();
             DrawWagons();
+            DrawZones();
+            DrawPoints();
 
             if (_world.Winner < 0) return;
             GUI.color = Color.white;
             GUI.Label(new Rect(0f, Screen.height * 0.3f, Screen.width, 60f),
                 _world.Winner == _player.Value ? "Victory  -  F5 to restart" : "Defeat  -  F5 to restart", _banner);
+        }
+
+        // Only while something is happening there; the rings say who owns it.
+        void DrawZones()
+        {
+            for (var z = 0; z < _world.ZoneCount; z++)
+            {
+                var zone = _world.Zone(z);
+                if (!zone.Contested && zone.Progress <= 0f) continue;
+                var point = _camera.WorldToScreenPoint(new Vector3(zone.Position.X, 1f, zone.Position.Y));
+                if (point.z <= 0f) continue;
+                var text = zone.Contested ? "Contested"
+                    : $"{(zone.Owner < 0 ? "Capturing" : "Neutralising")} {(int)(zone.Progress * 100f)}%";
+                GUI.color = zone.Contested ? Color.white
+                    : zone.Capturer == _player.Value ? new Color(0.6f, 0.8f, 1f) : new Color(1f, 0.6f, 0.55f);
+                GUI.Label(new Rect(point.x - 80f, Screen.height - point.y - 10f, 160f, 20f), text, _label);
+            }
+            GUI.color = Color.white;
+        }
+
+        void DrawPoints()
+        {
+            if (_world.ZoneCount == 0) return;
+            var enemy = new PlayerId((byte)(1 - _player.Value));
+            int own = 0, theirs = 0;
+            for (var z = 0; z < _world.ZoneCount; z++)
+            {
+                var owner = _world.Zone(z).Owner;
+                if (owner == _player.Value) own++;
+                else if (owner >= 0) theirs++;
+            }
+            GUI.Box(new Rect(Screen.width * 0.5f - 210f, 34f, 420f, 26f), GUIContent.none);
+            GUI.color = new Color(0.6f, 0.8f, 1f);
+            GUI.Label(new Rect(Screen.width * 0.5f - 205f, 37f, 200f, 20f),
+                $"You {_world.VictoryPoints(_player)}  ({own} {(own == 1 ? "zone" : "zones")})", _label);
+            GUI.color = new Color(1f, 0.6f, 0.55f);
+            GUI.Label(new Rect(Screen.width * 0.5f + 5f, 37f, 200f, 20f),
+                $"Enemy {_world.VictoryPoints(enemy)}  ({theirs} {(theirs == 1 ? "zone" : "zones")})", _label);
+            GUI.color = Color.white;
         }
 
         // Only the damaged ones: a label on every wagon would be noise.

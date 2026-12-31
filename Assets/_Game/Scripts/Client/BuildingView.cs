@@ -6,7 +6,7 @@ namespace RTS.Client
 {
     /// <summary>
     /// Buildings as blocks that rise while being built and fall to rubble when destroyed, the resource sites, the
-    /// roads and wagons,
+    /// roads and wagons, the zones,
     /// and while something is being placed, the ghost and the range circles.
     /// </summary>
     public sealed class BuildingView : MonoBehaviour
@@ -27,6 +27,7 @@ namespace RTS.Client
         Transform _ghost;
         MaterialPropertyBlock _color;
         TradeView _trade;
+        ZoneView _zones;
 
         public static float Height(BuildingType type) => type switch
         {
@@ -42,6 +43,8 @@ namespace RTS.Client
             if (!_sitesDrawn) DrawSites(world);
             _trade ??= new TradeView(transform, _playerMaterials, _siteMaterial);
             _trade.Draw(world, alpha);
+            _zones ??= new ZoneView(transform, _playerMaterials, _siteMaterial);
+            _zones.Draw(world);
             for (var i = 0; i < world.BuildingCount; i++)
             {
                 var building = world.Building(i);
@@ -82,14 +85,19 @@ namespace RTS.Client
 
         public void Range(System.Numerics.Vector2 centre, float radius, PlayerId owner)
         {
-            if (_circlesUsed == _circles.Count) _circles.Add(Line("Range", CirclePoints));
+            if (_circlesUsed == _circles.Count) _circles.Add(Line(transform, "Range", CirclePoints));
             var circle = _circles[_circlesUsed++];
             circle.gameObject.SetActive(true);
             circle.sharedMaterial = _playerMaterials[owner.Value % _playerMaterials.Length];
-            for (var i = 0; i < CirclePoints; i++)
+            Circle(circle, centre, radius, 0.1f);
+        }
+
+        internal static void Circle(LineRenderer line, System.Numerics.Vector2 centre, float radius, float height)
+        {
+            for (var i = 0; i < line.positionCount; i++)
             {
-                var angle = i * Mathf.PI * 2f / CirclePoints;
-                circle.SetPosition(i, new Vector3(centre.X + Mathf.Cos(angle) * radius, 0.1f,
+                var angle = i * Mathf.PI * 2f / line.positionCount;
+                line.SetPosition(i, new Vector3(centre.X + Mathf.Cos(angle) * radius, height,
                     centre.Y + Mathf.Sin(angle) * radius));
             }
         }
@@ -101,7 +109,7 @@ namespace RTS.Client
             for (var i = 0; i < world.SiteCount; i++)
             {
                 var site = world.Site(i);
-                var line = Line("Site", 4);
+                var line = Line(transform, "Site", 4);
                 line.sharedMaterial = _siteMaterial;
                 for (var corner = 0; corner < 4; corner++)
                     line.SetPosition(corner, new Vector3(site.X + (corner is 1 or 2 ? 2f : -2f), 0.08f,
@@ -109,10 +117,10 @@ namespace RTS.Client
             }
         }
 
-        LineRenderer Line(string name, int points)
+        internal static LineRenderer Line(Transform parent, string name, int points)
         {
             var holder = new GameObject(name);
-            holder.transform.SetParent(transform, false);
+            holder.transform.SetParent(parent, false);
             // The ribbon faces the holder's forward axis, so point that up to lay it on the ground.
             holder.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             var line = holder.AddComponent<LineRenderer>();
