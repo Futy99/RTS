@@ -6,8 +6,8 @@ using RTS.Sim;
 namespace RTS.AI
 {
     /// <summary>
-    /// The computer player: builds, expands to resource sites, recruits, defends its base and attacks once it has an army. It plays
-    /// by the player's rules, reading the world view and issuing commands.
+    /// The computer player: builds, expands to resource sites, recruits, takes zones, defends its base and attacks once it has
+    /// an army. It plays by the player's rules, reading the world view and issuing commands.
     /// </summary>
     public sealed class SkirmishOpponent
     {
@@ -29,6 +29,9 @@ namespace RTS.AI
 
         readonly PlayerId _player;
         readonly CombatRules _rules;
+        readonly HashSet<int> _onZones = new HashSet<int>(); // squads the zones have claimed this turn
+        readonly List<int> _wanted = new List<int>(); // zones that need a squad
+        readonly List<int> _holders = new List<int>(); // for each of those, its squad or -1
         int _nextThink;
         int _recruited;
         bool _attacking;
@@ -283,7 +286,7 @@ namespace RTS.AI
             {
                 var squad = world.Squad(s);
                 if (squad.Owner.Equals(_player) && squad.Type == UnitType.Cavalry && squad.Alive > 0 &&
-                    !squad.Fighting)
+                    !squad.Fighting && !_onZones.Contains(s))
                     Wagons(world, squad, issue);
             }
         }
@@ -326,6 +329,8 @@ namespace RTS.AI
             }
             if (mine >= AttackSquads && world.Tick >= FirstAttackTick) _attacking = true;
             else if (mine <= RetreatSquads) _attacking = false;
+            _onZones.Clear();
+            if (!threatened) Zones(world, home, issue);
             if (!threatened && !_attacking)
             {
                 Raid(world, issue);
@@ -337,7 +342,7 @@ namespace RTS.AI
             {
                 var squad = world.Squad(s);
                 if (!squad.Owner.Equals(_player) || squad.Alive == 0 || squad.Fighting ||
-                    squad.Type == UnitType.Builders) continue;
+                    squad.Type == UnitType.Builders || _onZones.Contains(s)) continue;
 
                 var reach = threatened ? float.MaxValue : EngageMetres;
                 var enemy = BestEnemy(world, squad, reach, threatened ? home : squad.Position);
@@ -353,6 +358,83 @@ namespace RTS.AI
                     issue(new AttackBuildingCommand(_player, squad.Id, objective));
                 }
             }
+        }
+
+        // One squad for each zone that isn't safely ours, nearest home first. An attack keeps half the army.
+        void Zones(IWorldView world, Vector2 home, Action<Command> issue)
+        {
+            _wanted.Clear();
+            _holders.Clear();
+            for (var z = 0; z < world.ZoneCount; z++)
+            {
+                var zone = world.Zone(z);
+                if (zone.Owner == _player.Value && !zone.Contested &&
+                    (zone.Capturer < 0 || zone.Capturer == _player.Value)) continue;
+                var at = 0;
+                while (at < _wanted.Count && Vector2.DistanceSquared(world.Zone(_wanted[at]).Position, home) <=
+                    Vector2.DistanceSquared(zone.Position, home)) at++;
+                _wanted.Insert(at, z);
+            }
+
+            var limit = _attacking ? (Army(world) + 1) / 2 : int.MaxValue;
+            // Squads already there or on the way keep their zone before anyone else is sent.
+            foreach (var z in _wanted)
+            {
+                var holder = _onZones.Count < limit ? Nearest(world, world.Zone(z), true) : -1;
+                if (holder >= 0) _onZones.Add(holder);
+                _holders.Add(holder);
+            }
+            for (var i = 0; i < _wanted.Count; i++)
+            {
+                var zone = world.Zone(_wanted[i]);
+                var holder = _holders[i];
+                if (holder < 0 && _onZones.Count < limit)
+                {
+                    holder = Nearest(world, zone, false);
+                    if (holder >= 0) _onZones.Add(holder);
+                }
+                if (holder >= 0) Hold(world, world.Squad(holder), zone, issue);
+            }
+        }
+
+        // The unclaimed squad nearest the zone: one already after it, or one with nothing else to do.
+        int Nearest(IWorldView world, ZoneState zone, bool committed)
+        {
+            var best = -1;
+            var bestDistance = float.MaxValue;
+            for (var s = 0; s < world.SquadCount; s++)
+            {
+                var squad = world.Squad(s);
+                if (!squad.Owner.Equals(_player) || squad.Alive == 0 || squad.Type == UnitType.Builders ||
+                    _onZones.Contains(s)) continue;
+                if (committed ? !Inside(zone, squad.Destination) && !Targets(world, squad, zone)
+                    : squad.Fighting || squad.TargetWagon >= 0) continue;
+                var distance = Vector2.DistanceSquared(squad.Position, zone.Position);
+                if (distance >= bestDistance) continue;
+                best = s;
+                bestDistance = distance;
+            }
+            return best;
+        }
+
+        // Fights whoever stands in the zone, and otherwise goes to stand in it.
+        void Hold(IWorldView world, SquadState squad, ZoneState zone, Action<Command> issue)
+        {
+            if (squad.Fighting || Targets(world, squad, zone)) return;
+            var enemy = BestEnemy(world, squad, zone.Radius, zone.Position);
+            if (enemy >= 0) issue(new AttackSquadCommand(_player, squad.Id, new SquadId(enemy)));
+            else if (!Inside(zone, squad.Destination))
+                issue(new MoveSquadCommand(_player, squad.Id, zone.Position));
+        }
+
+        static bool Inside(ZoneState zone, Vector2 point) =>
+            Vector2.DistanceSquared(zone.Position, point) <= zone.Radius * zone.Radius;
+
+        static bool Targets(IWorldView world, SquadState squad, ZoneState zone)
+        {
+            if (squad.Target < 0) return false;
+            var target = world.Squad(squad.Target);
+            return target.Alive > 0 && Inside(zone, target.Position);
         }
 
         // When defending, only enemies near home count; on the attack, only those near the squad.

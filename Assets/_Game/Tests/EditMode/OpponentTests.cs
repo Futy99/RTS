@@ -11,16 +11,21 @@ namespace RTS.Tests
     {
         /// <summary>The opening the game uses, on the game's map and numbers. Blue is south and does nothing.</summary>
         /// <param name="only">Sets up one side only, so the other has no army to interfere.</param>
-        static Simulation Match(uint seed, PlayerId? only = null)
+        static Simulation Match(uint seed, PlayerId? only = null, CombatRules changed = null)
         {
             var map = UnityEditor.AssetDatabase.LoadAssetAtPath<MapAsset>("Assets/_Game/Data/SkirmishMap.asset");
             var rules = UnityEditor.AssetDatabase.LoadAssetAtPath<RulesAsset>("Assets/_Game/Data/CombatRules.asset");
-            var sim = new Simulation(seed, map.ToDefinition(), rules.Rules);
-            foreach (var command in MatchSetup.Opening(rules.Rules))
+            var used = changed ?? rules.Rules;
+            var sim = new Simulation(seed, map.ToDefinition(), used);
+            foreach (var command in MatchSetup.Opening(used))
                 if (only == null || command.Player.Equals(only.Value)) sim.Enqueue(command);
             sim.Step();
             return sim;
         }
+
+        /// <summary>A copy of the game's numbers that a test may change.</summary>
+        static CombatRules Copy() => UnityEngine.JsonUtility.FromJson<CombatRules>(UnityEngine.JsonUtility.ToJson(
+            UnityEditor.AssetDatabase.LoadAssetAtPath<RulesAsset>("Assets/_Game/Data/CombatRules.asset").Rules));
 
         static int Play(Simulation sim, float minutes, params SkirmishOpponent[] players)
         {
@@ -44,6 +49,40 @@ namespace RTS.Tests
                 longest = System.Math.Max(longest, sim.Tick);
             }
             TestContext.WriteLine($"Longest match against an idle player: {longest / 20 / 60f:0.0} min");
+        }
+
+        [Test]
+        public void Opponent_CapturesZones()
+        {
+            var sim = Match(1, Red);
+            Play(sim, 3f, new SkirmishOpponent(Red));
+            for (var z = 0; z < sim.ZoneCount; z++) Assert.AreEqual(1, sim.Zone(z).Owner, $"zone {z}");
+            Assert.AreEqual(0, sim.RejectedCommands);
+        }
+
+        [Test]
+        public void Opponent_RetakesZone()
+        {
+            var sim = Match(1, Red);
+            sim.Enqueue(new SpawnSquadCommand(Blue, Vector2.Zero, new Vector2(0f, 1f), 20, UnitType.Spearmen));
+            for (var t = 0; t < 22 * Simulation.TicksPerSecond; t++) sim.Step();
+            Assert.AreEqual(0, sim.Zone(1).Owner, "Blue took the middle");
+            sim.Enqueue(new MoveSquadCommand(Blue, new SquadId(sim.SquadCount - 1), new Vector2(-50f, -50f)));
+
+            Play(sim, 3f, new SkirmishOpponent(Red));
+
+            Assert.AreEqual(1, sim.Zone(1).Owner);
+        }
+
+        [Test]
+        public void Opponent_WinsByPoints_AgainstIdle()
+        {
+            var rules = Copy();
+            rules.Economy.Buildings[(int)BuildingType.Main].Health = 1e7f;
+            var sim = Match(1, null, rules);
+            Assert.AreEqual(Red.Value, Play(sim, 6f, new SkirmishOpponent(Red, rules)));
+            Assert.AreEqual(0, sim.VictoryPoints(Blue));
+            Assert.AreEqual(0, sim.RejectedCommands);
         }
 
         [Test]
@@ -116,7 +155,10 @@ namespace RTS.Tests
         [Test]
         public void Opponent_AttacksNearbyEnemyOutpost()
         {
-            var sim = Match(1, Red);
+            // Zones must not end the match before the attack this is about.
+            var rules = Copy();
+            rules.Territory.StartingPoints = 100000;
+            var sim = Match(1, Red, rules);
             sim.Enqueue(new SpawnBuildingCommand(Blue, BuildingType.Main, new Vector2(0f, -45f)));
             sim.Enqueue(new SpawnBuildingCommand(Blue, BuildingType.Outpost, new Vector2(-24f, 14f)));
             sim.Step();
